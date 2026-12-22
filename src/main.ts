@@ -5,14 +5,14 @@ import '@fontsource-variable/geist-mono';
 import './style.css';
 import * as THREE from 'three';
 import { clamp, damp, smoothstep } from './lib/math';
-import { AGE, R_OBS, YEAR, logScaleFactor, logTemperature } from './lib/cosmo';
+import { AGE, R_OBS, YEAR, logScaleFactor, logTemperature, transparency } from './lib/cosmo';
 import { bbColor, bbVisible } from './lib/cuerpo-negro';
 import { Eras, type Era, type EraData, type EraFrame } from './engine/eras';
 import { Timeline } from './engine/timeline';
 import { createPost } from './engine/post';
 import { createScroll } from './engine/scroll';
 import { createScaleDust } from './engine/polvo';
-import { createSound } from './engine/sonido';
+import { crearSonido, type SonandoTiempo } from './engine/sonido';
 import { createFondo } from './engine/fondo';
 import { createProtagonista } from './engine/protagonista';
 import { anillo, cono, escala, ficha, hud, llegaste, nota, proyectar, rotulo, CONO, type Cono, type Lectura } from './engine/placa';
@@ -111,7 +111,18 @@ MODULES.forEach((m, i) => {
 cierreChoreo(tl);
 
 const scroll = createScroll(document.querySelector<HTMLElement>('#spacer')!, tl.length);
-const sound = createSound();
+const sound = crearSonido();
+/** The journey's moments, for the sound: a caption by its Spanish name, an era by its id (a caption wins). */
+const MOMENTOS: [number, string][] = (() => {
+  const m = new Map<number, string>();
+  for (const [b, n] of [...eras.list.map((e): [number, string] => [tl.at(e.id), e.id]), ...tl.momentos]) m.set(b, n);
+  return [...m].sort((a, b) => a[0] - b[0]);
+})();
+/** The scene the sound plays at beat p: the last moment that has begun, and how many beats ago. */
+const escenaEn = (p: number) => {
+  const m = MOMENTOS.filter(([b]) => b <= p).at(-1);
+  return { escena: m?.[1] ?? null, desde: m ? p - m[0] : 0 };
+};
 const fondo = createFondo();
 scene.add(fondo.mesh);
 const dust = createScaleDust(post.dpr);
@@ -151,6 +162,18 @@ function lecturaAt(p: number): Lectura {
     logSize = Math.log10(2 * R_OBS) + logScaleFactor(t);
   }
   return { reloj, lt, logYears, years: Math.pow(10, Math.min(logYears, 300)), logT, logSize };
+}
+
+/** What the sound hears at beat p (`claro`: how transparent the universe is, if the sky says so). */
+function sonandoEn(p: number, claro?: number) {
+  const l = lecturaAt(p);
+  const clear = claro ?? transparency(Math.pow(10, l.lt));
+  return {
+    ...escenaEn(p),
+    logT: Number.isFinite(l.logT) ? l.logT : -2,
+    plasma: (1 - clear) * smoothstep(-1, 2, l.lt) * Math.min(1, tl.get('fondo', p)),
+    vacio: tl.get('silencio', p),
+  };
 }
 
 // The cone: one tick per era, and the colour of the universe along the whole journey (from the
@@ -194,12 +217,12 @@ const intro = $('#intro');
 const outro = $('#outro');
 const leer = $('#leer');
 let plateOn = params.has('lamina');
-// The sound is not polished yet: without `sonido` the frame shows its icon faint, saying it comes soon.
+// The sound is off until asked for.
 // The keys (A, S, I, F, L) are the frame's.
 const marco = crearMarco({
   obra: 'tiempo',
   lang,
-  acciones: { play: () => scroll.togglePlay(), lamina: () => (plateOn = !plateOn), idioma: switchLang },
+  acciones: { play: () => scroll.togglePlay(), lamina: () => (plateOn = !plateOn), sonido: () => sound.toggle(), idioma: switchLang },
 });
 marco.lamina(plateOn);
 
@@ -268,8 +291,6 @@ let last = performance.now();
 let prevE = tl.get('e', 0);
 let prevLt = tl.get('lt', 0);
 let speakTimer = 0;
-let lastSilencio = 0;
-let lastP = 0;
 let prevP = 0;
 /** How fast the journey moves (beats per second, smoothed), and the push it gives the camera (0..1). */
 let pace = 0;
@@ -447,7 +468,6 @@ function step(now: number) {
   // (in the opening, only its own words: the cover's name comes with the cover)
   const named = tl.captionAt(p) ?? (cur && p >= INICIO ? { name: cur.name, fact: cur.fact } : null);
   if (hud(g, u, H, l, named, inkT, now, 1 - marco.final, Math.max(Math.min(1, fondo.state.vis * 1.6), eraVelo) * (1 - inkT))) {
-    sound.chime();
     clearTimeout(speakTimer);
     speakTimer = window.setTimeout(() => (leer.textContent = named ? `${named.name}. ${named.fact}` : ''), 400);
   }
@@ -472,20 +492,17 @@ function step(now: number) {
     enlace.classList.toggle('is-in', k >= 0);
   }
   // The end no longer loops on its own: the closing card offers to watch again or to go on to Destino.
-  // The plasma rings while the universe is opaque (from its first seconds); the end falls silent,
-  // and the moment the silence arrives is the last bell.
-  const silencio = tl.get('silencio', p);
-  if (silencio >= 0.9 && lastSilencio < 0.9 && p > lastP) sound.ultima();
-  lastSilencio = silencio;
-  lastP = p;
-  sound.update({
-    logT: Number.isNaN(l.logT) ? -2 : l.logT,
-    speed: timeSpeed + zoomSpeed + pace * 0.6,
-    era: eras.segment + (eras.blend > 0.5 ? 1 : 0),
-    plasma: (1 - fondo.state.clear) * smoothstep(-1, 2, l.lt) * Math.min(1, tl.get('fondo', p)),
-    wave: fondo.state.wave,
-    silencio,
-  });
+  // The sound: the moment, and what the universe is doing (its temperature, its plasma while it is
+  // opaque from its first seconds, the silence at the end).
+  if (sound.on)
+    sound.update({
+      ...sonandoEn(p, fondo.state.clear),
+      ritmo: pace,
+      salto: jumped,
+      tiempo: now / 1000,
+      velocidad: timeSpeed + zoomSpeed + pace * 0.6,
+      onda: fondo.state.wave,
+    });
 }
 
 /** Adaptive quality, as in Potencias: fewer pixels when frames run slow, more when there is room. */
@@ -549,5 +566,14 @@ if (params.has('debug')) {
     (renderer.info.programs ?? [])
       .filter((pr) => (pr as unknown as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false)
       .map((pr) => (pr as unknown as { name: string; diagnostics: { vertexShader: { log: string } } }).diagnostics.vertexShader.log.slice(0, 300));
-  Object.assign(window, { tiempo: { eras, tl, camera, root, sound, post, renderer, sheet, pelicula: pelicula(host), step, errores, seek: (b: number | null) => scroll.freeze(b), at: (id: string) => tl.at(id), clamp } });
+  /** The sound of a stretch at autoplay's pace, rendered offline: a WAV file's bytes. */
+  const sonar = (desde = 0, hasta = tl.length) => {
+    const fps = 15;
+    const cuadros: SonandoTiempo[] = [];
+    for (let b = desde, k = 0; b < hasta; b += 0.55 / fps, k++) cuadros.push({ ...sonandoEn(b), ritmo: 0.55, tiempo: k / fps, velocidad: (lecturaAt(b + 0.01).lt - lecturaAt(b).lt + tl.get('e', b + 0.01) - tl.get('e', b)) * 55 + 0.33, onda: k / fps });
+    return sound.renderizar(cuadros, fps);
+  };
+  /** The moments the sound's score has no scene for. */
+  const sinEscena = () => MOMENTOS.map(([, n]) => n).filter((n) => !sound.tiene(n));
+  Object.assign(window, { tiempo: { sonar, sinEscena, momentos: () => MOMENTOS, total: tl.length, eras, tl, camera, root, sound, post, renderer, sheet, pelicula: pelicula(host), step, errores, seek: (b: number | null) => scroll.freeze(b), at: (id: string) => tl.at(id), clamp } });
 }

@@ -22,7 +22,7 @@ export function createScroll(spacer: HTMLElement, length: number) {
   // sound or the plate must not stop the film).
   addEventListener('wheel', () => (autoplay = false), { passive: true });
   // A tap on the buttons is not a scroll (or tapping "play" could never pause).
-  addEventListener('touchstart', (ev) => !(ev.target as Element | null)?.closest?.('.chips') && (autoplay = false), { passive: true });
+  addEventListener('touchstart', (ev) => !(ev.target as Element | null)?.closest?.('.marco-barra, .marco-fin, .marco-mapa') && (autoplay = false), { passive: true });
   const MOVES = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
   addEventListener('keydown', (ev) => {
     if (MOVES.has(ev.key)) autoplay = false;
@@ -32,7 +32,7 @@ export function createScroll(spacer: HTMLElement, length: number) {
   // ?ver=6 freezes the journey at beat 6 without scrolling the page (for reviewing a moment).
   let frozen = params.has('ver') ? clamp(Number(params.get('ver')), 0, length) : null;
   if (params.has('p')) {
-    const start = clamp(Number(params.get('p')), 0, length);
+    const start = clamp(Number(params.get('p')) || 0, 0, length);
     const go = () => {
       scrollTo(0, start * PX_PER_BEAT);
       p = target = start;

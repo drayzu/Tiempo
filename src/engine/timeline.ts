@@ -36,6 +36,8 @@ interface Key {
 export interface Caption {
   from: number;
   to: number;
+  /** Its name as written, whatever the language shown (the sound's score knows it by this). */
+  clave: string;
   name: string;
   fact: string;
 }
@@ -84,8 +86,13 @@ export class Timeline {
 
   /** Names the moment starting at the cursor and lasting `dur` beats (the cursor stays). */
   caption(dur: number, name: string, fact: string) {
-    this.captions.push({ from: this.cursor, to: this.cursor + dur, name: tx(name), fact: tx(fact) });
+    this.captions.push({ from: this.cursor, to: this.cursor + dur, clave: name, name: tx(name), fact: tx(fact) });
     return this;
+  }
+
+  /** Every caption, in order: [start, its name as written]. */
+  get momentos(): [number, string][] {
+    return this.captions.map((c) => [c.from, c.clave]);
   }
 
   captionAt(p: number): Caption | null {

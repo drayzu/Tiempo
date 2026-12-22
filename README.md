@@ -40,7 +40,7 @@
 - Each era runs in its own units, anchored in the one before, and the clocks follow a real ΛCDM cosmology (Planck 2018). One proton is followed the whole way, from the quarks to the water in your body.
 - Black holes are ray traced, with their shadow, photon ring and lensed disk. The background is the temperature of the universe, Planck's law through the CIE colour-matching functions: white-hot, then orange, then dark for almost all of time.
 - Observed, theoretical and speculative are told apart at a glance: solid, dashed and dotted. A plate layer gives each era its numbers and sources, with a scale bar that stays true.
-- English and Spanish. Keys: `A` autoplay, `I` plate, `L` language.
+- English and Spanish. Keys: `A` autoplay, `S` sound (made in the browser, off at the start), `I` plate, `L` language.
 - TypeScript, Three.js and Vite, no framework. `npm install`, `npm run dev`; pushing to `main` deploys to GitHub Pages.
 
 </details>

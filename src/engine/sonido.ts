@@ -1,254 +1,282 @@
+import type { Capa, Plan } from '../horizontes/sonido/motor';
+import type { Config, Director, Escena, Lluvia, Toque } from '../horizontes/sonido/director';
+import { crearSonido as crear, type Sonando } from '../horizontes/sonido/obra';
+import { hz } from '../horizontes/sonido/notas';
 import { clamp } from '../lib/math';
 
 /**
- * Sound: made in the browser, with no files (adapted from Potencias). Off until asked for. No
- * music: the journey's own sounds only.
+ * Tiempo's score, played on the series' engine (made in the browser, no files). Off until asked for.
  *
- * - Wind: filtered noise that rises with the speed of time (orders of magnitude per second).
- * - A soft bell when a name appears, pitched by the temperature of the universe: high and glassy in
- *   the plasma, lower as it cools (the redshift heard), and by each era's chord.
- * - «El universo sonaba»: while the universe is an opaque plasma it rings with real sound waves
- *   (the baryon acoustic oscillations). Heard here some fifty octaves up: a roar whose overtones sit
- *   at the ratios of the acoustic peaks of the microwave background, falling in pitch as the
- *   universe expands and cools, breathing with the plasma, and gone when the light breaks free.
- *   (If the universe falls back, it rings again, rising.)
- * - The silence: in the far future the sound empties out (the `silencio` track); each ending's last
- *   light is the last bell.
- * - Everything through a long generated reverb.
+ * - **The pitch falls with the temperature** (BIBLIA.md): everything is a fifth higher in the first
+ *   instants and comes down by steps as the universe cools, until now, where it is in tune with you.
+ * - **Your proton is three notes**, D F# A, for its three quarks. Loose in the plasma, they fall in any
+ *   order; when it forms they come together. From then on it passes by wherever the journey finds it:
+ *   left alone among the nuclei, taking its electron (a fourth note), in the rain, in you. At its end
+ *   the three come apart.
+ * - **«El universo sonaba».** While the universe is an opaque plasma it rings with its real sound
+ *   waves, some fifty octaves up: overtones at the ratios of the acoustic peaks of the microwave
+ *   background, falling in pitch as it cools, gone when the light breaks free. (If the universe falls
+ *   back, it rings again, rising.)
+ * - **The far future empties.** The `silencio` track takes the sound away by degrees; the last light is
+ *   the last bell. After it there is nothing, and then you.
+ *
+ * One scene per moment: a caption by its Spanish name, an era by its id. The third number of a layer
+ * is its low-pass (Hz). No held bass: it is felt as a threat.
  */
 
-/** Open voicings (semitones over the root), one per world in turn: the bell takes a note from it. */
-const CHORDS = [
-  [0, 7, 12, 19],
-  [0, 5, 12, 17],
-  [0, 7, 14, 19],
-  [0, 3, 10, 15],
-  [0, 7, 12, 16],
-  [0, 5, 10, 15],
-];
+const PLAN: Plan = {
+  sostenidos: {
+    calido: [hz('D3'), hz('A3')],
+    cuerdas: [hz('D3'), hz('A3')],
+    vidrio: [hz('D4'), hz('A4'), hz('D5')],
+    brillo: [hz('A5')],
+    plasma: [hz('A3')],
+  },
+  texturas: ['aire', 'radio', 'enjambre', 'burbujas', 'rafaga', 'rumor', 'mar', 'fuego', 'grillos', 'lluvia'],
+  golpes: {
+    'piano-suave': ['D4', 'F#4', 'A4', 'B4', 'D5', 'E5', 'F#5', 'A5'].map(hz),
+    vibrafono: ['A4', 'D5', 'E5', 'F#5', 'A5', 'D6'].map(hz),
+    gota: ['A4', 'D5', 'E5', 'F#5', 'A5', 'B5', 'D6'].map(hz),
+    cristal: ['A5', 'D6', 'E6'].map(hz),
+    destello: [hz('D5')],
+    chispa: [hz('A5'), hz('D6')],
+    golpe: [hz('Bb1')],
+    soplo: [hz('G4')],
+  },
+};
 
-/**
- * The acoustic peaks of the microwave background (multipoles ℓ ≈ 220, 537, 810, 1120, 1420) as
- * overtones of the fundamental, with their weights.
- */
-const PEAKS: [number, number][] = [
-  [1, 1],
-  [2.44, 0.7],
-  [3.68, 0.45],
-  [5.09, 0.28],
-  [6.45, 0.16],
-];
+const CFG: Config = {
+  plan: PLAN,
+  capas: {
+    calido: { instr: 'calido', base: 0.45, seco: 0.45, envio: 0.65, deriva: 0.25 },
+    cuerdas: { instr: 'cuerdas', base: 0.4, seco: 0.42, envio: 0.72, deriva: 0.25 },
+    vidrio: { instr: 'vidrio', base: 0.27, seco: 0.38, envio: 0.72, deriva: 0.2 },
+    brillo: { instr: 'brillo', base: 0.17, seco: 0.3, envio: 0.8, deriva: 0.3 },
+    radio: { instr: 'radio', base: 0.2, seco: 0.65, envio: 0.35, deriva: 0.4, transpone: false },
+    enjambre: { instr: 'enjambre', base: 0.27, seco: 0.38, envio: 0.72, transpone: false },
+    burbujas: { instr: 'burbujas', base: 0.28, seco: 0.55, envio: 0.55, deriva: 0.2, transpone: false },
+    viento: { instr: 'rafaga', base: 0.36, seco: 0.7, envio: 0.35, deriva: 0.1, transpone: false },
+    rumor: { instr: 'rumor', base: 0.16, seco: 0.7, envio: 0.35, deriva: 0.3, transpone: false },
+    mar: { instr: 'mar', base: 0.38, seco: 0.7, envio: 0.35, deriva: 0.1, transpone: false },
+    fuego: { instr: 'fuego', base: 0.34, seco: 0.7, envio: 0.35, deriva: 0.1, transpone: false },
+    grillos: { instr: 'grillos', base: 0.22, seco: 0.55, envio: 0.45, transpone: false },
+    lluvia: { instr: 'lluvia', base: 0.4, seco: 0.7, envio: 0.4, transpone: false },
+  },
+  campana: { instr: 'piano-suave', nivel: 0.12, envio: 0.8, seco: 0.4 },
+  tu: { instr: 'vidrio', notas: 'A4 D5', nivel: 0.14 },
+  aire: { nivel: 0.11, desde: 260, hasta: 1900 },
+};
 
-const LEVEL = 0.6;
-/**
- * How loud the plasma is at its fullest: measured offline, its narrow bands give ~0.21 RMS at 56 Hz
- * and grow as √f (constant Q); this brings it to ~0.09 at any pitch, a little above the wind.
- */
-const plasmaLevel = (f0: number) => 0.43 * Math.sqrt(56 / f0);
+/** Notes one after another: `paso` seconds apart, starting `tras` seconds after the moment does. */
+const frase = (notas: string, o: { paso?: number; tras?: number; nivel?: number; pan?: number; instr?: string } = {}): Toque[] =>
+  notas.split(' ').map((nota, i) => ({
+    instr: o.instr ?? 'piano-suave',
+    nota,
+    nivel: (o.nivel ?? 0.13) * (1 - 0.06 * i),
+    pan: o.pan ?? 0,
+    envio: 0.8,
+    seco: 0.45,
+    tras: (o.tras ?? 0.8) + i * (o.paso ?? 0.6),
+  }));
+const gotas = (notas: string, ritmo: number, nivel = 0.04, arpegio = false): Lluvia => ({ instr: 'gota', notas, ritmo, nivel, arpegio });
+const vibra = (notas: string, ritmo: number, nivel = 0.035, arpegio = false): Lluvia => ({ instr: 'vibrafono', notas, ritmo, nivel, arpegio });
+const chispas = (ritmo: number, nivel = 0.035): Lluvia => ({ instr: 'chispa', notas: 'A5 D6', ritmo, nivel, envio: 0.65 });
+const destello = (nivel: number, tras = 0): Toque => ({ instr: 'destello', nota: 'D5', nivel, envio: 0.85, tras });
+const soplo = (nivel: number, tras = 0): Toque => ({ instr: 'soplo', nota: 'G4', nivel, envio: 0.6, tras });
+const golpe = (nivel: number, tras = 0): Toque => ({ instr: 'golpe', nota: 'Bb1', nivel, envio: 0.5, tras });
+/** Your proton. */
+const TRES = 'D5 F#5 A5';
 
-function impulse(ctx: BaseAudioContext, seconds: number, decay: number) {
-  const len = Math.floor(ctx.sampleRate * seconds);
-  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = buf.getChannelData(ch);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
-  }
-  return buf;
-}
+const ESCENAS: Record<string, Escena> = {
+  // ---- the opening: you, and something older
+  Llegaste: { capas: { calido: ['D3 A3', 0.24, 1200] }, tu: true, fundido: 3 },
+  'Más viejo que tú': { capas: { calido: ['D3 A3', 0.32, 1600], vidrio: ['A4', 0.15] }, tu: true, llegada: frase(TRES, { tras: 1.6 }), fundido: 4 },
+  'Hacia atrás': { capas: { cuerdas: ['D3 A3 F#4', 0.45], calido: ['D3 A3 E4', 0.44, 2800], brillo: ['A5', 0.25] }, lluvia: vibra('A5 F#5 D5', 0.4, 0.04, true), fundido: 5 },
+  // before time: almost nothing
+  antes: { capas: { vidrio: ['D4', 0.14], brillo: ['A5', 0.1] }, fundido: 6 },
+  planck: { capas: { burbujas: ['', 0.4, 2400], vidrio: ['D4 A4', 0.3], enjambre: ['', 0.25] }, campana: 'A4', fundido: 4 },
+  inflacion: { capas: { cuerdas: ['D3 A3 E4', 0.5], vidrio: ['A4 E5', 0.35], brillo: ['A5', 0.3] }, llegada: soplo(0.28), fundido: 2 },
+  'Las semillas': { capas: { vidrio: ['D4 A4 E5', 0.4], brillo: ['A5', 0.25] }, lluvia: gotas('A5 D6 E5', 0.8, 0.035), fundido: 5 },
+  'El universo se enciende': { capas: { fuego: ['', 0.5, 3200], calido: ['D3 A3 F#4', 0.46, 3200], cuerdas: ['D3 A3', 0.4], brillo: ['A5', 0.3] }, llegada: destello(0.24), fundido: 2 },
+  // everything at the speed of light, nothing with weight
+  'Nada pesa': { capas: { vidrio: ['A4 E5', 0.4], brillo: ['A5 E6', 0.35], enjambre: ['', 0.4], fuego: ['', 0.2, 2600] }, lluvia: chispas(5), fundido: 4 },
+  'El Higgs se enciende': { capas: { calido: ['D3 A3 F#4', 0.5, 2600], cuerdas: ['D3 A3 F#4', 0.42], enjambre: ['', 0.25], fuego: ['', 0.15, 2000] }, llegada: [golpe(0.22), ...frase('D4', { tras: 0.1, nivel: 0.14 })], fundido: 3 },
 
-function noise(ctx: BaseAudioContext, seconds: number) {
-  const len = Math.floor(ctx.sampleRate * seconds);
-  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-  return buf;
-}
+  // ---- your proton
+  // its pieces, loose
+  quarks: { capas: { fuego: ['', 0.35, 2800], enjambre: ['', 0.4], calido: ['D3 A3', 0.36, 2400] }, lluvia: gotas(TRES, 5, 0.05), fundido: 4 },
+  'Ahí está': { capas: { calido: ['D3 A3 F#4', 0.46, 2600], cuerdas: ['D3 A3', 0.36], fuego: ['', 0.14, 2000] }, fundido: 3 },
+  // flashes, two by two
+  aniquilacion: { capas: { fuego: ['', 0.3, 3000], calido: ['B2 F#3 D4', 0.4, 2200] }, lluvia: [chispas(9, 0.045), { instr: 'destello', notas: 'D5', ritmo: 0.35, nivel: 0.07, envio: 0.85 }], fundido: 3 },
+  'Los electrones también': { capas: { fuego: ['', 0.2, 2400], calido: ['B2 F#3 D4', 0.4, 2000], vidrio: ['F#4', 0.2] }, lluvia: chispas(2.5, 0.04), fundido: 5 },
+  nucleos: { capas: { calido: ['G3 D4 B4', 0.45, 2300], fuego: ['', 0.2, 1700], cuerdas: ['G3 D4', 0.32] }, lluvia: vibra('D5 A5', 0.8, 0.035, true), campana: 'B4', fundido: 4 },
+  // the others joined; yours is alone
+  'Un cuarto de helio': { capas: { calido: ['G3 D4', 0.4, 2000], cuerdas: ['G3 D4 B4', 0.36] }, llegada: frase(TRES, { tras: 2.4, nivel: 0.12 }), fundido: 5 },
+  // the plasma itself is what sounds here (the hook below)
+  'El universo sonaba': { capas: { calido: ['D3 A3', 0.2, 1100] }, fundido: 5 },
+  'Se hace la luz': { capas: { calido: ['D3 A3 F#4', 0.48, 3000], cuerdas: ['D3 A3 F#4', 0.45], brillo: ['A5 E6', 0.4] }, llegada: frase(TRES, { tras: 1, nivel: 0.12 }), fundido: 4 },
+  'El universo deja de brillar': { capas: { calido: ['B2 F#3 D4', 0.4, 1500], cuerdas: ['B2 F#3', 0.32, 1600] }, fundido: 7 },
 
-/** The bell's root for the temperature of the universe (log10 K): high when hot, low when cold. */
-const rootOf = (logT: number) => clamp(110 * Math.pow(2, (logT - 3) * 0.1), 45, 880);
+  // ---- the dark, and the light
+  gas: { capas: { viento: ['', 0.16, 700], calido: ['B2 F#3', 0.3, 1100] }, fundido: 6 },
+  'La edad oscura': { capas: { viento: ['', 0.12, 500], calido: ['B2 F#3', 0.2, 800] }, fundido: 6 },
+  'La primera estrella': { capas: { fuego: ['', 0.3, 2800], cuerdas: ['D3 A3 F#4', 0.46], calido: ['D3 A3', 0.4, 2800], brillo: ['A5', 0.35] }, llegada: destello(0.2), campana: 'D5', fundido: 3 },
+  // it bursts, and leaves the heavy atoms
+  'Muere joven': { capas: { fuego: ['', 0.3, 2000], calido: ['D3 A3', 0.34, 1700] }, lluvia: gotas('A5 D6 E5 F#5', 2.2, 0.04), fundido: 3 },
+  'El amanecer': { capas: { cuerdas: ['D3 A3 F#4 E5', 0.52], calido: ['D3 A3 E4', 0.46, 3200], brillo: ['A5 D6', 0.4] }, lluvia: vibra('D5 F#5 A5 D6', 0.9, 0.04), fundido: 4 },
+  'Más temprano de lo esperado': { capas: { cuerdas: ['G3 D4 B4', 0.46], calido: ['G3 D4', 0.42, 2800], brillo: ['B5', 0.3], burbujas: ['', 0.15, 1300] }, campana: 'B4', lluvia: vibra('B5 D6 A5', 0.6), fundido: 5 },
+  'Un cuásar': { capas: { fuego: ['', 0.42, 3000], cuerdas: ['B2 F#3 D4', 0.46], brillo: ['F#5', 0.3] }, llegada: destello(0.16), fundido: 4 },
+  // the shadow in the middle
+  'El borde': { capas: { cuerdas: ['B2 F#3 C#4', 0.4, 1500], rumor: ['', 0.4], fuego: ['', 0.16, 1200] }, fundido: 5 },
+  Chorros: { capas: { viento: ['', 0.45, 2400], fuego: ['', 0.32, 2800], cuerdas: ['B2 F#3 D4', 0.42] }, llegada: soplo(0.28), fundido: 2 },
+  'via-lactea': { capas: { cuerdas: ['D3 A3 F#4', 0.48], calido: ['D3 A3 E4', 0.44, 2800], brillo: ['A5', 0.3], enjambre: ['', 0.25] }, llegada: frase(TRES, { tras: 2.4, nivel: 0.11 }), fundido: 5 },
+  'La expansión acelera': { capas: { viento: ['', 0.24, 1500], cuerdas: ['A3 E4', 0.42], brillo: ['E6', 0.25] }, fundido: 5 },
 
-/** The plasma's fundamental: its waves stretch as it cools (about a third of an octave a decade). */
-export const plasmaRoot = (logT: number) => clamp(55 * Math.pow(2, (logT - 3.47) * 0.34), 40, 520);
+  // ---- the Sun, the Earth
+  'Restos de estrellas muertas': { capas: { viento: ['', 0.2, 1100], calido: ['G3 D4 B4', 0.42, 2000] }, lluvia: gotas('B5 D6 A5', 1.2, 0.035), campana: 'B4', fundido: 5 },
+  'Se enciende el Sol': { capas: { fuego: ['', 0.36, 2600], calido: ['D3 A3 F#4', 0.5, 3000], cuerdas: ['D3 A3 F#4', 0.46], brillo: ['A5', 0.3] }, llegada: destello(0.2), campana: 'F#4', fundido: 3 },
+  'Polvo, piedras, planetas': { capas: { rumor: ['', 0.4], calido: ['G3 D4', 0.38, 1800] }, lluvia: [{ instr: 'golpe', notas: 'Bb1', ritmo: 0.5, nivel: 0.08, envio: 0.6 }, chispas(2.5)], llegada: frase(TRES, { tras: 3, nivel: 0.1 }), fundido: 4 },
+  'La Tierra, al rojo': { capas: { fuego: ['', 0.5, 2000], calido: ['B2 F#3 D4', 0.42, 1800], burbujas: ['', 0.25, 800] }, fundido: 4 },
+  Tea: { capas: { viento: ['', 0.24, 900], cuerdas: ['B2 F#3 C#4', 0.4, 1700], fuego: ['', 0.24, 1600] }, fundido: 4 },
+  'Nace la Luna': { capas: { calido: ['D3 A3 E4', 0.42, 2200], vidrio: ['A4 E5', 0.35], cuerdas: ['D3 A3', 0.3] }, campana: 'E5', fundido: 5 },
+  // your proton comes down with the rain
+  Llueve: { capas: { lluvia: ['', 0.7, 5000], mar: ['', 0.3, 1800], calido: ['D3 A3 F#4', 0.42, 2200] }, fundido: 5 },
+  // ---- now
+  'Hacia ahora': { capas: { mar: ['', 0.25, 2200], cuerdas: ['D3 A3 F#4', 0.46], calido: ['D3 A3 E4', 0.44, 2800], grillos: ['', 0.2, 4500] }, lluvia: gotas('D5 E5 F#5 A5 B5 D6', 2, 0.04), fundido: 5 },
+  'Este protón está en ti': { capas: { calido: ['D3 A3 F#4', 0.4, 2000], cuerdas: ['D3 A3', 0.3] }, tu: true, llegada: frase(TRES, { tras: 1.4, nivel: 0.15, paso: 0.8 }), fundido: 4 },
+  'Y el tiempo sigue': { capas: { calido: ['D3 A3 E4', 0.36, 1700], vidrio: ['A4', 0.2] }, tu: true, fundido: 5 },
 
-interface Graph {
-  ctx: BaseAudioContext;
-  master: GainNode;
-  /** Where sounds go: dry and into the reverb. */
-  bus: GainNode;
-  wind: GainNode;
-  windBand: BiquadFilterNode;
-  plasma: GainNode;
-  bands: BiquadFilterNode[];
-  hum: OscillatorNode;
-}
+  // ---- what comes
+  'La Tierra pierde sus océanos': { capas: { mar: ['', 0.3, 1000], fuego: ['', 0.24, 1800], calido: ['B2 F#3 D4', 0.42, 1900] }, llegada: frase('D5 F#5 A5', { tras: 3, nivel: 0.1 }), fundido: 5 },
+  'Gigante roja': { capas: { fuego: ['', 0.5, 1900], cuerdas: ['B2 F#3 D4', 0.46], calido: ['B2 F#3', 0.38, 1700] }, fundido: 4 },
+  'Nebulosa planetaria': { capas: { vidrio: ['D4 A4 E5', 0.42], cuerdas: ['D3 A3 F#4', 0.42], brillo: ['A5 E6', 0.35] }, llegada: soplo(0.18), lluvia: vibra('A5 D6 E5', 0.5), fundido: 5 },
+  'Andrómeda se acerca': { capas: { cuerdas: ['G3 D4 B4', 0.5], calido: ['G3 D4 A4', 0.44, 2800], brillo: ['B5', 0.3], enjambre: ['', 0.25] }, campana: 'D5', fundido: 6 },
+  // the stars pass by each other; the galaxies do not
+  'El choque': { capas: { cuerdas: ['B2 F#3 D4 A4', 0.55], calido: ['B2 F#3 D4', 0.44, 2400], enjambre: ['', 0.4], viento: ['', 0.2, 1200] }, lluvia: chispas(3), fundido: 4 },
+  'Una sola galaxia': { capas: { cuerdas: ['D3 A3 F#4', 0.48], calido: ['D3 A3', 0.42, 2400], brillo: ['A5', 0.25] }, campana: 'A4', fundido: 6 },
+  'Un cielo con una sola galaxia': { capas: { calido: ['B2 F#3', 0.34, 1400], cuerdas: ['B2 F#3 D4', 0.32, 1700] }, fundido: 6 },
+  'La última estrella': { capas: { fuego: ['', 0.1, 900], calido: ['B2 F#3 D4', 0.34, 1300] }, lluvia: gotas('D5', 0.12, 0.04), fundido: 6 },
 
-/** The whole graph, on any context (an offline one renders it for a check). */
-export function buildSound(ctx: BaseAudioContext): Graph {
-  const master = ctx.createGain();
-  master.gain.value = 0;
-  master.connect(ctx.destination);
+  // ---- the cold: the sound empties
+  degenerada: { capas: { viento: ['', 0.3, 700], calido: ['D3 A3', 0.34, 1100] }, fundido: 6 },
+  'Un fuego raro': { capas: { viento: ['', 0.25, 700], fuego: ['', 0.3, 1800], calido: ['D3 A3 F#4', 0.4, 1800] }, llegada: destello(0.2), fundido: 2 },
+  'Todo cae al centro': { capas: { viento: ['', 0.3, 600], cuerdas: ['B2 F#3', 0.4, 1200], rumor: ['', 0.4] }, fundido: 6 },
+  protones: { capas: { vidrio: ['A4', 0.35], calido: ['D3 A3', 0.34, 1200] }, llegada: frase(TRES, { nivel: 0.2 }), fundido: 5 },
+  // the three come apart
+  Adiós: { capas: { vidrio: ['A4', 0.25], calido: ['D3 A3', 0.3, 1000] }, fundido: 6 },
+  'ultima-luz': { capas: { viento: ['', 0.3, 500], calido: ['D3 A3', 0.4, 900] }, fundido: 6 },
+  'La última luz': { capas: { calido: ['D3 A3', 0.45, 1000], brillo: ['A5', 0.3] }, fundido: 6 },
+  oscuridad: { silencio: true, fundido: 6 },
+  despues: { silencio: true, fundido: 4 },
+  'Este instante': { capas: { calido: ['D3 A3', 0.28, 1300] }, tu: true, llegada: frase('A4 D5', { tras: 2, nivel: 0.12, paso: 1 }), fundido: 4 },
 
-  const reverb = ctx.createConvolver();
-  reverb.buffer = impulse(ctx, 5, 3);
-  const wet = ctx.createGain();
-  wet.gain.value = 0.7;
-  reverb.connect(wet).connect(master);
-  const bus = ctx.createGain();
-  bus.connect(master);
-  bus.connect(reverb);
+  // ---- the other endings
+  // the great rip: each thing let go
+  'Faltan 60 millones de años': { capas: { viento: ['', 0.35, 1400], cuerdas: ['B2 F#3 C#4', 0.48], enjambre: ['', 0.35] }, fundido: 4 },
+  'Faltan tres meses': { capas: { viento: ['', 0.42, 1700], cuerdas: ['B2 F#3 C#4', 0.44], fuego: ['', 0.16, 1500] }, lluvia: gotas('F#5 D5 B5', 0.7, 0.04), fundido: 3 },
+  'Faltan treinta minutos': { capas: { viento: ['', 0.48, 2000], fuego: ['', 0.4, 2200], rumor: ['', 0.4] }, fundido: 3 },
+  'Faltan 10⁻¹⁹ segundos': { capas: { viento: ['', 0.5, 2600], vidrio: ['A4 E5', 0.3] }, fundido: 2 },
+  // the great crunch: the sky lights up, and the plasma rings again
+  'Todo vuelve a caer': { capas: { cuerdas: ['D3 A3 F#4 E5', 0.5], calido: ['D3 A3', 0.42, 2600], brillo: ['A5', 0.35], viento: ['', 0.2, 1500] }, campana: 'E5', fundido: 5 },
+  'De vuelta a la niebla': { capas: { fuego: ['', 0.45, 3000], cuerdas: ['D3 A3 F#4', 0.45], calido: ['D3 A3', 0.4, 2800] }, fundido: 4 },
+  // the vacuum decays: calm, and then not even that
+  vacio: { capas: { cuerdas: ['D3 A3 F#4', 0.42], calido: ['D3 A3', 0.4, 2200], brillo: ['A5', 0.25] }, campana: 'A4', fundido: 5 },
+  'Sin aviso': { capas: { calido: ['D3 A3', 0.3, 1500], brillo: ['A5', 0.15] }, lluvia: gotas('A5 D6', 0.4, 0.03), fundido: 6 },
+};
 
-  // Wind.
-  const src = ctx.createBufferSource();
-  src.buffer = noise(ctx, 2);
-  src.loop = true;
-  const windBand = ctx.createBiquadFilter();
-  windBand.type = 'bandpass';
-  windBand.frequency.value = 500;
-  windBand.Q.value = 0.8;
-  const wind = ctx.createGain();
-  wind.gain.value = 0;
-  src.connect(windBand).connect(wind).connect(bus);
-  src.start();
+/** One note, now. */
+const nota = (n: string, nivel: number, pan = 0, instr = 'piano-suave'): Toque => ({ instr, nota: n, nivel, pan, envio: 0.8, seco: 0.45 });
+/** What happens inside a moment, by beats after it begins (from each era's choreography). */
+const A_COMPAS: Record<string, [beat: number, Toque[]][]> = {
+  // the three, caught
+  'Ahí está': [
+    [1.6, [nota('A5', 0.13, 0.5)]],
+    [2.3, [nota('D5', 0.13, -0.5)]],
+    [3.0, [nota('F#5', 0.13)]],
+    [4.5, [nota('D5', 0.1, -0.1), nota('F#5', 0.1), nota('A5', 0.1, 0.1)]],
+  ],
+  // the electron
+  'Se hace la luz': [[2.4, [nota('E6', 0.05, 0.2, 'cristal'), destello(0.16)]]],
+  'Muere joven': [[0.3, [golpe(0.26), destello(0.22)]]],
+  Tea: [[2.85, [golpe(0.32), destello(0.2)]]],
+  Llueve: [
+    [3.0, [nota('A5', 0.13)]],
+    [3.4, [nota('F#5', 0.12)]],
+    [3.8, [nota('D5', 0.12)]],
+  ],
+  // the three come apart
+  Adiós: [
+    [0.8, [nota('A5', 0.24, 0.3)]],
+    [2.4, [nota('F#5', 0.22, -0.5)]],
+    [4.0, [nota('D5', 0.2, 0.7)]],
+  ],
+  // the last bell: low and long
+  'La última luz': [[7.8, [{ instr: 'piano-suave', nota: 'D4', nivel: 0.5, envio: 0.95, seco: 0.4 }]]],
+  'Faltan treinta minutos': [
+    [0.7, [golpe(0.3)]],
+    [1.9, [golpe(0.22)]],
+  ],
+  'Faltan 10⁻¹⁹ segundos': [
+    [0.9, [nota('D5', 0.14, -0.8)]],
+    [1.7, [nota('F#5', 0.14, 0.8)]],
+    [2.5, [nota('A5', 0.14)]],
+  ],
+};
 
-  // The plasma: noise through narrow bands at the acoustic peaks, and a low hum under them.
-  const pSrc = ctx.createBufferSource();
-  pSrc.buffer = noise(ctx, 4);
-  pSrc.loop = true;
-  const plasma = ctx.createGain();
-  plasma.gain.value = 0;
-  const soft = ctx.createBiquadFilter();
-  soft.type = 'lowpass';
-  soft.frequency.value = 2200;
-  plasma.connect(soft).connect(bus);
-  const bands = PEAKS.map(([ratio, weight]) => {
-    const f = ctx.createBiquadFilter();
-    f.type = 'bandpass';
-    f.Q.value = 9;
-    f.frequency.value = 55 * ratio;
-    const a = ctx.createGain();
-    a.gain.value = weight * 9;
-    pSrc.connect(f).connect(a).connect(plasma);
-    return f;
-  });
-  const hum = ctx.createOscillator();
-  hum.frequency.value = 55;
-  const humGain = ctx.createGain();
-  humGain.gain.value = 0.05;
-  hum.connect(humGain).connect(plasma);
-  hum.start();
-  pSrc.start();
-
-  return { ctx, master, bus, wind, windBand, plasma, bands, hum };
-}
-
-export interface SoundFrame {
+/** What the page tells the sound each frame, besides the moment and the pace. */
+export interface SonandoTiempo extends Sonando {
+  /** Beats since the moment began (what happens inside it is struck on its beat). */
+  desde: number;
   /** The temperature of the universe (log10 K). */
   logT: number;
-  /** Orders of magnitude per second. */
-  speed: number;
-  /** The era's index. */
-  era: number;
-  /** How much the universe is a ringing plasma (0..1). */
+  /** Orders of magnitude per second (of time and of size). */
+  velocidad: number;
+  /** How much the universe is a ringing plasma (0..1), and its waves' phase. */
   plasma: number;
-  /** The plasma's breathing (its acoustic phase). */
-  wave: number;
-  /** 0: all the sound; 1: the silence at the end. */
-  silencio: number;
+  onda: number;
+  /** The far future's silence (0..1). */
+  vacio: number;
 }
 
-export function createSound() {
-  let g: Graph | null = null;
-  let actx: AudioContext | null = null;
-  let on = false;
-  let chord = -1;
-  let last = 0;
-  let root = rootOf(3);
-  let quiet = 0;
+/**
+ * Strikes what a moment shows on the beat it shows it, however fast the hand goes: when the journey
+ * crosses it, going forward.
+ */
+const alCompas = (d: Director) => {
+  let escena: string | null = null;
+  let antes = 0;
+  return (s: SonandoTiempo) => {
+    if (s.escena !== escena) antes = 0;
+    escena = s.escena;
+    if (s.ritmo > 0.02 && !s.salto)
+      for (const [b, toques] of A_COMPAS[escena ?? ''] ?? [])
+        if (antes < b && s.desde >= b) for (const q of toques) d.toque(q.instr, q.nota, q.nivel, { pan: q.pan, envio: q.envio, seco: q.seco });
+    antes = s.desde;
+  };
+};
 
-  const glide = (p: AudioParam, v: number, t: number) => g && p.setTargetAtTime(v, g.ctx.currentTime, t);
+/** The step the score is transposed by (semitones), by the temperature: down to now's in fifths and fourths. */
+const paso = (logT: number) => (logT > 25 ? 7 : logT > 11 ? 5 : logT > 6 ? 2 : 0);
 
-  document.addEventListener('visibilitychange', () => {
-    if (!actx || !on) return;
-    if (document.hidden) actx.suspend();
-    else actx.resume();
+/** The plasma's fundamental (Hz): its waves stretch as it cools. */
+const raizPlasma = (logT: number) => clamp(118 * Math.pow(2, (logT - 3.47) * 0.19), 118, 700);
+
+export const crearSonido = () =>
+  crear<SonandoTiempo>(CFG, ESCENAS, {
+    nivel: 1.1,
+    gancho: (m, d) => {
+      const plasma: Capa = m.capa('plasma', { seco: 0.5, envio: 0.6, filtro: 2400, deriva: 0.2 });
+      plasma.acorde([hz('A3')], 0.01);
+      const compas = alCompas(d);
+      return (s) => {
+        compas(s);
+        // The far future empties by degrees, but its last bell is heard; and the silence ends with you.
+        const v = clamp(s.vacio, 0, s.escena === 'La última luz' ? 0.7 : 1);
+        const vacio = s.escena === 'Este instante' ? 0 : v < 0.7 ? v * 0.7 : 0.49 + (v - 0.7) * 1.7;
+        const respira = 0.78 + 0.22 * Math.sin(s.onda * 2.2);
+        plasma.transponer(raizPlasma(s.logT) / hz('A3'), 0.3);
+        plasma.nivel(0.34 * clamp(s.plasma, 0, 1) * respira * (1 - vacio), 0.2);
+        return { tono: Math.pow(2, paso(s.logT) / 12), silencio: vacio, viento: clamp(Math.abs(s.velocidad) / 6, 0, 1) };
+      };
+    },
   });
-
-  /** A bell: partials of a struck bar (ratios 1, 2.76, 5.4) at frequency `f`. */
-  const bell = (f: number, level: number, decay: number) => {
-    if (!g) return;
-    const { ctx } = g;
-    const t = ctx.currentTime;
-    for (const [mult, lv, dk] of [
-      [1, 1, 1],
-      [2.76, 0.36, 0.5],
-      [5.4, 0.16, 0.25],
-    ]) {
-      const o = ctx.createOscillator();
-      o.frequency.value = Math.min(f * mult, 9000);
-      const a = ctx.createGain();
-      a.gain.setValueAtTime(0, t);
-      a.gain.linearRampToValueAtTime(level * lv, t + 0.02);
-      a.gain.exponentialRampToValueAtTime(0.0001, t + decay * dk);
-      o.connect(a).connect(g.bus);
-      o.start(t);
-      o.stop(t + decay * dk + 0.1);
-    }
-  };
-
-  return {
-    get on() {
-      return on;
-    },
-    /** For debugging: the audio context, once built. */
-    get context() {
-      return actx;
-    },
-    toggle() {
-      on = !on;
-      if (on) {
-        actx ??= new AudioContext();
-        g ??= buildSound(actx);
-        actx.resume();
-        glide(g.master.gain, LEVEL, 0.6);
-      } else if (g && actx) {
-        glide(g.master.gain, 0, 0.3);
-        const ctx = actx;
-        setTimeout(() => {
-          if (!on) ctx.suspend();
-        }, 1600);
-      }
-      return on;
-    },
-    update(f: SoundFrame) {
-      if (!g || !on) return;
-      const now = performance.now();
-      if (now - last < 50) return;
-      last = now;
-      root = rootOf(f.logT);
-      chord = f.era % CHORDS.length;
-      quiet = clamp(f.silencio, 0, 1);
-      const left = 1 - quiet;
-      const s = Math.abs(f.speed);
-      glide(g.wind.gain, Math.pow(clamp(s / 6, 0, 1), 1.4) * 0.32 * left, 0.15);
-      glide(g.windBand.frequency, 350 + clamp(s, 0, 10) * 220, 0.2);
-      // The plasma rings, breathing with its sound waves; its pitch follows the temperature.
-      const breathe = 0.78 + 0.22 * Math.sin(f.wave * 2.2);
-      const f0 = plasmaRoot(f.logT);
-      glide(g.plasma.gain, clamp(f.plasma, 0, 1) * breathe * plasmaLevel(f0) * left, 0.12);
-      g.bands.forEach((b, i) => glide(b.frequency, f0 * PEAKS[i][0], 0.25));
-      glide(g.hum.frequency, f0, 0.25);
-    },
-    /** A soft bell, tuned to the chord, when a world arrives (none once the silence has come). */
-    chime() {
-      if (!g || !on || quiet > 0.9) return;
-      const f = root * 4 * Math.pow(2, CHORDS[Math.max(chord, 0)][2] / 12);
-      bell(f, 0.05 * (1 - quiet * 0.7), 3.2);
-    },
-    /** The last bell: low and long, when the last light goes out. */
-    ultima() {
-      if (!g || !on) return;
-      bell(rootOf(3) * 2, 0.09, 11);
-      bell(rootOf(3) * 3, 0.03, 7);
-    },
-  };
-}
