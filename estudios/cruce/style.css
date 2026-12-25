@@ -1,0 +1,22 @@
+html, body { margin: 0; height: 100%; background: #000; color: #ece7db; overflow: hidden; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+p, h2 { margin: 0; font-weight: 400; }
+button { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+button:focus-visible { outline: 1px solid #8fb4ff; outline-offset: 8px; border-radius: 4px; }
+#teclas, #carga, #pista, small { font: 500 11px/1.6 'Geist Mono Variable', monospace; letter-spacing: 0.06em; }
+#voz { position: fixed; left: clamp(22px, 4vw, 64px); bottom: clamp(40px, 7vh, 80px); max-width: min(480px, 82vw); text-shadow: 0 0 20px #000, 0 0 6px #000, 0 0 3px #000; pointer-events: none; opacity: 0; }
+#voz h2 { font: italic clamp(27px, 2.5vw, 42px)/1.15 'Instrument Serif', serif; margin: 0 0 8px; }
+#voz p { font: 400 clamp(15px, 1.1vw, 18px)/1.45 'Geist Variable', sans-serif; opacity: 0.88; }
+#reloj { display: block; margin-top: 14px; font: 400 clamp(22px, 1.9vw, 32px)/1 'Instrument Serif', serif; }
+#reloj em { opacity: 0.6; } #reloj sup { font-size: 0.6em; line-height: 0; vertical-align: 0.62em; }
+#cruce button { position: fixed; left: 0; top: 0; width: max-content; max-width: 40vw; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 0 22px #000, 0 0 10px #000, 0 0 4px #000, 0 0 2px #000; will-change: transform, opacity; }
+#cruce i, #volver i { display: block; font: italic clamp(21px, 1.9vw, 32px)/1.1 'Instrument Serif', serif; }
+#cruce small, #volver small { opacity: 0.9; }
+#cruce .visto small::after { content: ' · visto'; color: #8fb4ff; }
+#volver { position: fixed; left: 0; right: 0; bottom: 16%; opacity: 0; pointer-events: none; }
+#pista { position: fixed; left: 0; right: 0; bottom: 30px; text-align: center; opacity: 0.6; pointer-events: none; }
+#teclas { position: fixed; right: 24px; top: 18px; opacity: 0.45; display: flex; gap: 20px; }
+#teclas .si { color: #8fb4ff; }
+#carga { position: fixed; left: 0; right: 0; top: 50%; text-align: center; opacity: 0.6; }
+.is-cap #teclas, .is-cap #pista { display: none; }
+@media (max-width: 600px) { #teclas { right: 16px; gap: 14px; } #cruce small { display: none; } #cruce button { max-width: 30vw; } }

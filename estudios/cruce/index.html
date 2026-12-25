@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Tiempo · prueba del cruce</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <div id="voz"><h2></h2><p></p><b id="reloj"></b></div>
+    <nav id="cruce" aria-label="¿Cómo termina?">
+      <button type="button" data-b="0"><i>Frío</i><small>lo más probable</small></button>
+      <button type="button" data-b="1"><i>Gran Desgarro</i><small>si la energía oscura crece</small></button>
+      <button type="button" data-b="2"><i>Gran Colapso</i><small>si se debilita</small></button>
+      <button type="button" data-b="3"><i>Vacío que decae</i><small>si nuestro vacío no es estable</small></button>
+    </nav>
+    <button id="volver" type="button"><i>Volver al cruce</i><small></small></button>
+    <p id="pista">desliza para que pase el tiempo</p>
+    <p id="teclas"><button type="button" data-k="a">A avanzar solo</button><button type="button" data-k="s">S sonido</button><button type="button" data-k="c">C al cruce</button></p>
+    <p id="carga">calculando dos galaxias…</p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

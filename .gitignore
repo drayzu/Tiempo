@@ -3,3 +3,5 @@ dist
 
 # capture frames for the README and studies (heavy)
 tools/src/
+tools/capturas/
+.claude/
