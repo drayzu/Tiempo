@@ -78,7 +78,7 @@ export function puntos(n: number, forma: string, uniforms: Record<string, THREE.
  * `void hilo(int id, float k, out vec3 p, out vec3 c, out float s, out float a)`, with k from 0
  * (where it is) to 1 (the end of its trail).
  */
-export function hilos(n: number, tramos: number, forma: string, uniforms: Record<string, THREE.IUniform>) {
+export function hilos(n: number, tramos: number, forma: string, uniforms: Record<string, THREE.IUniform>, ancho = 7) {
   const g = new THREE.InstancedBufferGeometry(), v = new Float32Array((tramos + 1) * 6), ix: number[] = [];
   for (let i = 0; i <= tramos; i++) { v.set([i / tramos, -1, 0, i / tramos, 1, 0], i * 6); if (i < tramos) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
   g.setAttribute('position', new THREE.BufferAttribute(v, 3));
@@ -90,7 +90,7 @@ export function hilos(n: number, tramos: number, forma: string, uniforms: Record
     void main() { vec3 p, c, p2, c2; float s, a, s2, a2, w; float k = position.x, e = ${(0.35 / tramos).toFixed(5)}; float ka = k < 0.5 ? k : k - e; hilo(gl_InstanceID, k, p, c, s, a); hilo(gl_InstanceID, k < 0.5 ? k + e : k - e, p2, c2, s2, a2);
       vec4 A = projectionMatrix * viewMatrix * vec4(p, 1.0), B = projectionMatrix * viewMatrix * vec4(p2, 1.0); if (k >= 0.5) { vec4 t = A; A = B; B = t; }
       vec4 P = k >= 0.5 ? B : A; float z = P.w; vec2 d = B.xy / max(B.w, 0.02) - A.xy / max(A.w, 0.02); d *= vec2(uRes.x, uRes.y); float L = length(d); vec2 t = L > 1e-6 ? d / L : vec2(1.0, 0.0);
-      float px = s * uFocal / max(z, 1e-3), v = vivo(p, w), mi = 1.15 * uH / 900.0, r = clamp(px, mi, 7.0 * uH / 900.0); a *= uGana * v * min(1.0, px / r) * ss(0.05, 0.6, z); c = mix(c, vec3(0.78, 0.6, 1.0), 0.8 * w); a *= 1.0 + 3.0 * w;
+      float px = s * uFocal / max(z, 1e-3), v = vivo(p, w), mi = 1.15 * uH / 900.0, r = clamp(px, mi, ${ancho.toFixed(1)} * uH / 900.0); a *= uGana * v * min(1.0, px / r) * ss(0.05, 0.6, z); c = mix(c, vec3(0.78, 0.6, 1.0), 0.8 * w); a *= 1.0 + 3.0 * w;
       P.xy += vec2(-t.y, t.x) * position.y * r * 2.0 / uRes * max(P.w, 0.02); gl_Position = P; vL = position.y; vC = c * a; if (z < 0.05) { gl_Position.w = 0.05; vC = vec3(0.0); } }`,
     `in vec3 vC; in float vL; void main() { float k = 1.0 - abs(vL); sal = vec4(vC * k * k * (3.0 - 2.0 * k), 1.0); }`, u, { side: THREE.DoubleSide });
   const mesh = new THREE.Mesh(g, m);

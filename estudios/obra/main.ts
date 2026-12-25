@@ -1,0 +1,341 @@
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/geist-mono';
+import '../../src/style.css';
+import './style.css';
+import * as THREE from 'three';
+import { AGE, R_OBS, YEAR, logScaleFactor, logTemperature, transparency } from '../../src/lib/cosmo';
+import { bbColor, bbVisible } from '../../src/lib/cuerpo-negro';
+import { cono, ficha, hud, llegaste, type Cono, type Lectura } from '../../src/engine/placa';
+import { crearSonido } from '../../src/engine/sonido';
+import { crearMarco } from '../../src/marco/marco';
+import { lang, switchLang, tx } from '../../src/i18n';
+import { crearEscenario } from '../cruce/escenario';
+import { CAL, clamp, hornear, mix, puntos, ss, telon, U, type Uni } from './luz';
+import { objeto, type Acto, type Ctx, type Hora, type Luz, type Pieza, type Viaje } from './acto';
+import { COMUNES, FINALES, CIERRE } from './recorrido';
+
+/**
+ * Tiempo, remade: one flight through a chain of acts, each a function of its own seconds, so it all
+ * runs both ways. The page's scroll is time; at the fork the path that is chosen becomes the rest
+ * of the page (nothing reloads).
+ */
+const params = new URLSearchParams(location.search);
+const cap = /^(\d+)x(\d+)$/.exec(params.get('cap') ?? '');
+const fijo = cap ? { w: +cap[1], h: +cap[2] } : null;
+const $ = <T extends HTMLElement>(q: string) => document.querySelector<T>(q)!;
+const canvas = $<HTMLCanvasElement>('#scene');
+const movil = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 500;
+const e = crearEscenario(canvas, fijo, movil ? 1.25 : 1.5);
+e.acabado.uniforms.uGrain.value = 0.022;
+hornear(e.renderer);
+const RAD = Math.PI / 180;
+
+/** Seconds of film per pixel of page: what the published piece had. */
+const PX = 253;
+const est: Viaje = { t: 0, b: -1, va: [0, 0, 0, 0], visto: [0, 0, 0, 0], vuelve: false, marcha: false };
+const NOMBRES = ['frio', 'desgarro', 'colapso', 'vacio'];
+{ const f = NOMBRES.indexOf(params.get('final') ?? ''); if (f >= 0) est.b = f; }
+
+// ---- The journey.
+interface Tramo { acto: Acto; desde: number }
+let viaje: Tramo[] = [], total = 0;
+function trazar() {
+  viaje = []; total = 0;
+  for (const acto of [...COMUNES, ...FINALES[Math.max(0, est.b)], ...CIERRE]) { viaje.push({ acto, desde: total }); total += acto.dura; }
+}
+trazar();
+const donde = (t: number) => { let i = viaje.length - 1; while (i > 0 && t < viaje[i].desde) i--; return i; };
+const inicioDe = (id: string) => viaje.find((x) => x.acto.id === id)?.desde ?? 0;
+
+// ---- The two lights that are the same in the whole piece.
+const L2 = { uAzul: { value: new THREE.Vector4() }, uVerde: { value: new THREE.Vector4() }, uTamL: { value: new THREE.Vector2(1, 1) } };
+const luces = puntos(6, `uniform vec4 uAzul, uVerde; uniform vec2 uTamL; void forma(int id, out vec3 p, out vec3 c, out float s, out float a) {
+  bool az = id < 3; int i = id % 3; vec4 q = az ? uAzul : uVerde; p = q.xyz; float z = distance(uCam, p), r = 0.5 + 0.5 * sin(uT * 1.25), k = az ? uTamL.x : uTamL.y;
+  c = az ? (i == 0 ? vec3(0.72, 0.86, 1.0) : vec3(0.30, 0.56, 1.0)) : (i == 0 ? vec3(0.78, 1.0, 0.92) : vec3(0.16, 0.92, 0.68)); s = z * k * (i == 0 ? 0.0060 : i == 1 ? 0.017 + (az ? 0.0 : 0.004 * r) : 0.070 + (az ? 0.0 : 0.012 * r)); a = q.w * (i == 0 ? 3.0 : i == 1 ? 0.8 : 0.07 + (az ? 0.0 : 0.03 * r)); }`, L2 as unknown as Uni, 260);
+const velo = telon('uniform vec3 uVelo; vec4 cielo(vec3 d, vec2 uv) { return vec4(uVelo, 0.0); }', { uVelo: { value: new THREE.Vector3() } });
+luces.pts.renderOrder = 900; velo.mesh.renderOrder = 901;
+e.scene.add(luces.pts, velo.mesh);
+
+const a0 = new THREE.Vector3();
+const c: Ctx = {
+  e, movil, q: movil ? 0.45 : 1, asp: 16 / 9, est,
+  camara(p, mira, fov, giro = 0, arriba, ancho = 1.45) {
+    const cam = e.camera, asp = cam.aspect;
+    cam.position.copy(p); if (arriba) cam.up.copy(arriba); else cam.up.set(0, 1, 0); cam.lookAt(mira); cam.rotateZ(giro);
+    cam.fov = asp < 1.2 ? Math.min(100, (2 * Math.atan(Math.tan((fov * RAD) / 2) * Math.min(ancho, 1.2 / asp))) / RAD) : fov;
+    cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    U.uH.value = e.H; U.uRes.value.set(e.W, e.H); U.uFocal.value = e.H / 2 / Math.tan((cam.fov * RAD) / 2); U.uCam.value.copy(p);
+  },
+  azul(p, a, tam = 1) { L2.uAzul.value.set(p.x, p.y, p.z, a); L2.uTamL.value.x = tam; },
+  verde(p, a, tam = 1) { L2.uVerde.value.set(p.x, p.y, p.z, a); L2.uTamL.value.y = tam; },
+  velo(r, g, b) { velo.u.uVelo.value.set(r, g, b); },
+};
+
+// ---- Each act is built a little before it is needed, and let go once it is far.
+interface Hecho { piezas: Pieza[]; listo: boolean }
+const hechos = new Map<string, Hecho>();
+let nivel = 0;
+const Q = [1, 0.62, 0.42, 0.28];
+function ajustar(p: Pieza) {
+  if (p.fija || !p.n) return;
+  const q = Q[nivel], n = Math.max(1, Math.floor(p.n * q));
+  if (p.pts) p.pts.geometry.setDrawRange(0, n); else if (p.mesh) (p.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = n;
+  if (p.u?.uGana) p.u.uGana.value = 1 / q ** 0.72;
+}
+async function preparar(acto: Acto) {
+  if (hechos.has(acto.id)) return;
+  const h: Hecho = { piezas: [], listo: false };
+  hechos.set(acto.id, h);
+  c.asp = e.camera.aspect;
+  const piezas = await acto.crear(c);
+  if (!hechos.has(acto.id)) { piezas.forEach(soltar); return; }
+  piezas.forEach((p, i) => { const o = objeto(p); o.renderOrder = i; o.visible = false; ajustar(p); });
+  const g = new THREE.Scene();
+  piezas.forEach((p) => g.add(objeto(p)));
+  if (!fijo) { piezas.forEach((p) => (objeto(p).visible = true)); try { await e.renderer.compileAsync(g, e.camera); } catch { /* it will compile when seen */ } }
+  piezas.forEach((p) => { objeto(p).visible = false; e.scene.add(objeto(p)); });
+  h.piezas = piezas; h.listo = true;
+}
+function soltar(p: Pieza) {
+  const o = objeto(p);
+  e.scene.remove(o); o.geometry.dispose(); (o.material as THREE.Material).dispose(); p.soltar?.();
+}
+function cuidar(i: number) {
+  const cerca = new Set([i - 1, i, i + 1].filter((k) => viaje[k]).map((k) => viaje[k].acto.id));
+  for (const id of cerca) { const x = viaje.find((q) => q.acto.id === id)!; const h = hechos.get(id); if (!h) { void preparar(x.acto); if (id !== viaje[i].acto.id) break; } else if (!h.listo) break; }
+  const lejos = new Set([i - 2, i + 2].filter((k) => viaje[k]).map((k) => viaje[k].acto.id));
+  for (const [id, h] of hechos) if (h.listo && !cerca.has(id) && !lejos.has(id)) { h.piezas.forEach(soltar); hechos.delete(id); }
+}
+
+// ---- The plate.
+const plate = $<HTMLCanvasElement>('#placa'), g = plate.getContext('2d')!;
+const intro = $('#intro'), leer = $('#leer'), salidas = $('#salidas'), spacer = $('#spacer');
+const bot = [...document.querySelectorAll<HTMLButtonElement>('#cruce button')];
+function lecturaDe([r, v]: Hora): Lectura {
+  let lt = v, logYears = 0, logT: number, logSize: number;
+  if (r === 1 || r === 3) {
+    logYears = v;
+    const years = 10 ** Math.min(v, 300), t = r === 1 ? AGE - Math.min(years, AGE / YEAR - 1e-9) * YEAR : AGE + years * YEAR;
+    lt = Math.log10(Math.max(t, 1));
+    if (v > 300) { const lA = logScaleFactor(AGE + 1e300 * YEAR) * 10 ** (v - 300); logT = Math.log10(2.7255) - lA; logSize = Math.log10(2 * R_OBS) + lA; }
+    else { logT = logTemperature(Math.max(t, 1)); logSize = Math.log10(2 * R_OBS) + logScaleFactor(Math.max(t, 1)); }
+  } else {
+    if (r !== 0) lt = Math.log10(AGE);
+    logT = logTemperature(10 ** lt); logSize = Math.log10(2 * R_OBS) + logScaleFactor(10 ** lt);
+  }
+  return { reloj: r, lt, logYears, years: 10 ** Math.min(logYears, 300), logT, logSize };
+}
+let conoD: Cono, INICIO = 0;
+function trazarCono() {
+  INICIO = viaje.find((x) => x.acto.id === 'antes')?.desde ?? 0;
+  const ticks = viaje.flatMap(({ acto, desde }) => acto.eras.map(([s, l, a, k]) => ({ beat: desde + s, label: tx(l), acto: a, certeza: k })));
+  const bb = { r: 0, g: 0, b: 0 }, colors: string[] = [];
+  for (let k = 0; k <= 160; k++) {
+    const t = INICIO + (k / 160) * (total - INICIO), x = viaje[donde(t)], l = lecturaDe(x.acto.hora(t - x.desde)), T = 10 ** Math.min(Number.isFinite(l.logT) ? l.logT : -5, 30), v = l.reloj === 0 && l.lt > -32 ? bbVisible(T) : 0;
+    bbColor(T, bb);
+    const kk = 0.12 + 0.75 * v, gam = (y: number) => Math.round(255 * Math.min(1, y * kk) ** (1 / 2.2));
+    colors.push(v > 0.002 ? `rgba(${gam(bb.r)},${gam(bb.g)},${gam(bb.b)},${0.25 + 0.6 * v})` : 'rgba(143,180,255,0.05)');
+  }
+  const cr = viaje.find((x) => x.acto.id === 'cruce');
+  conoD = { length: total, ticks, colors, fork: cr ? (cr.desde + 60 - INICIO) / (total - INICIO) : undefined, start: INICIO };
+  const ruler = $('#ruler');
+  ruler.replaceChildren(...ticks.map((q, i) => {
+    const b = document.createElement('button');
+    b.style.top = `${((q.beat - INICIO) / (total - INICIO)) * 100}%`;
+    b.setAttribute('aria-label', q.label);
+    b.addEventListener('click', () => ir(q.beat + 0.5));
+    for (const [ev, v] of [['pointerenter', i], ['pointerleave', null], ['focus', i], ['blur', null]] as const) b.addEventListener(ev, () => (sobre = v));
+    return b;
+  }));
+}
+let sobre: number | null = null, conPlaca = params.has('lamina'), hablar = 0;
+let marco: ReturnType<typeof crearMarco> | null = null;
+
+function placa(i: number, t: number, luz: Luz, ahora: number) {
+  const W = e.W, H = e.H, u = H / 860, { acto } = viaje[i], T = t - viaje[i].desde, inkT = luz.tinta ?? 0;
+  if (plate.width !== W || plate.height !== H) { plate.width = W; plate.height = H; }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  // The title comes in the white light of the opening, and the frame of the page after it.
+  const tit = acto.id === 'apertura' ? [ss(42.5, 45, T), ss(50.5, 53, T)] : [1, 1], cromo = acto.id === 'apertura' ? ss(51.5, 53.5, T) : acto.id === 'cierre' ? 1 - ss(acto.dura - 16, acto.dura - 12, T) : 1;
+  intro.style.opacity = String(tit[0] * (1 - tit[1])); intro.style.transform = `translateY(${tit[0] < 1 ? (1 - tit[0]) * 16 : -tit[1] * 24}px)`; intro.classList.toggle('is-dark', inkT > 0.5);
+  acto.placa?.(g, u, T, c, inkT);
+  const q = acto.voces.find((v) => T >= v[0] && T <= v[1]), k = marco ? (1 - marco.reposo) * (1 - marco.final) : 1;
+  const l = lecturaDe(acto.hora(T)), named = q ? { name: tx(q[2]), fact: tx(q[3]) } : null;
+  let aqui = 0;
+  conoD.ticks.forEach((x, j) => { if (x.beat <= t + 1e-6) aqui = j; });
+  cono(g, u, W, H, conoD, t, inkT, sobre, aqui, cromo * k);
+  if (conPlaca && cromo > 0.1) ficha(g, u, conoD.ticks[aqui].certeza, [conoD.ticks[aqui].label], inkT, cromo);
+  if (tit[0] < 0.02 || tit[1] > 0.98) if (hud(g, u, H, l, named, inkT, ahora, 1, luz.sombra ?? 0)) { clearTimeout(hablar); hablar = window.setTimeout(() => (leer.textContent = named ? `${named.name}. ${named.fact}` : ''), 400); }
+  ruler.style.pointerEvents = cromo * k > 0.5 ? '' : 'none';
+  marco?.update({ p: t / total, playing: est.marcha, cromo, inicio: 1 - ss(0.2, 1.6, t), fin: 0 });
+  const sal = acto.id === 'cierre' && !est.vuelve ? ss(acto.dura - 3.5, acto.dura - 1.5, T) : 0;
+  salidas.style.opacity = String(sal); salidas.toggleAttribute('inert', sal < 0.6);
+}
+const ruler = $('#ruler');
+
+function pinta(t: number, amb: number, ahora = performance.now()) {
+  const i = donde(t), { acto, desde } = viaje[i], h = hechos.get(acto.id);
+  c.asp = e.camera.aspect;
+  U.uT.value = amb; U.uEsf.value.set(0, 0, 0, 0);
+  c.velo(0, 0, 0); L2.uAzul.value.w = 0; L2.uVerde.value.w = 0;
+  for (const [id, x] of hechos) if (id !== acto.id) for (const p of x.piezas) objeto(p).visible = false;
+  let luz: Luz = {};
+  if (h?.listo) {
+    luz = acto.cuadro(t - desde, amb, c);
+    for (const p of h.piezas) if (objeto(p).visible) { p.mirar?.(e.camera); p.antes?.(); }
+    // (sheets inside a half-size sheet are turned by it)
+  }
+  velo.mirar(e.camera);
+  luces.pts.visible = L2.uAzul.value.w > 0.002 || L2.uVerde.value.w > 0.002;
+  const v = velo.u.uVelo.value;
+  velo.mesh.visible = v.x + v.y + v.z > 0.002;
+  e.renderer.toneMappingExposure = luz.expo ?? 1.1;
+  e.bloom.strength = luz.bloom ?? 0.4; e.bloom.radius = luz.radio ?? 0.7; e.bloom.threshold = luz.umbral ?? 0.16;
+  e.acabado.uniforms.uVignette.value = luz.vineta ?? 0.4;
+  e.render(amb);
+  placa(i, t, luz, ahora);
+}
+
+/** A slower machine: fewer lights, each a little brighter; then fewer pixels. */
+function calidad(n: number) {
+  nivel = n; CAL.div = [1, 1.3, 1.6, 2][n];
+  for (const h of hechos.values()) h.piezas.forEach(ajustar);
+  if (n) e.dpr = Math.min(e.dpr, [1.5, 1, 0.85, 0.7][n]);
+}
+
+const sonido = crearSonido();
+let meta = 0, eligio = -1;
+const alto = () => (spacer.style.height = `${total * PX + innerHeight}px`);
+function ir(t: number, ya = true) { meta = clamp(t, 0, total); scrollTo(0, meta * PX); if (ya) est.t = meta; }
+/** The fork's own seconds (in the crossing's act). */
+const cruce = () => { const d = viaje.find((x) => x.acto.id === 'cruce')?.desde; return d === undefined ? null : est.t - d; };
+export const CRUCE = 60, ELIGE = 74;
+
+async function empezar() {
+  document.documentElement.lang = lang;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]')) el.textContent = tx(el.textContent!.trim());
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n-label]')) el.setAttribute('aria-label', tx(el.getAttribute('aria-label')!));
+  const en = params.get('en'), t0 = en ? inicioDe(en) + Number(params.get('t') ?? 0) : params.has('p') ? Number(params.get('p')) / 0.55 : Number(params.get('t') ?? 0);
+  est.t = meta = clamp(t0, 0, total);
+  trazarCono();
+  await preparar(viaje[donde(est.t)].acto);
+  await document.fonts.ready;
+  $('#carga').remove();
+  Object.assign(window, { prueba: { e, est, pinta, hoja, medir, calidad, ir, total: () => total, viaje: () => viaje.map((x) => [x.acto.id, x.desde, x.acto.dura]), nivel: () => nivel, hechos, errores, sonido, foto } });
+  if (fijo) { document.body.classList.add('is-cap'); pinta(est.t, 20 + est.t); return; }
+
+  marco = crearMarco({ obra: 'tiempo', lang, acciones: { play: () => (est.marcha = !est.marcha), lamina: () => (conPlaca = !conPlaca), sonido: () => sonido.toggle(), idioma: switchLang } });
+  marco.lamina(conPlaca);
+  history.scrollRestoration = 'manual';
+  alto(); ir(est.t);
+  requestAnimationFrame(() => ir(est.t));
+  addEventListener('load', () => ir(est.t), { once: true });
+  addEventListener('resize', () => { alto(); scrollTo(0, meta * PX); });
+  addEventListener('scroll', () => { if (!est.vuelve && Math.abs(scrollY / PX - meta) > 0.01) meta = clamp(scrollY / PX, 0, total); }, { passive: true });
+  addEventListener('wheel', () => (est.marcha = false), { passive: true });
+  addEventListener('touchstart', (ev) => { if (!(ev.target as Element | null)?.closest?.('.marco-barra, .marco-fin, .marco-mapa, #cruce, #salidas')) est.marcha = false; }, { passive: true });
+
+  // ---- The fork: leaning towards an end is choosing it.
+  let vueltaDe = 0, vueltaT = 0, vueltaA = 0;
+  const enCruce = () => { const k = cruce(); return k !== null && k > CRUCE - 5 && k < ELIGE; };
+  const elegir = (i: number, entrar = false) => { eligio = i; if (entrar && enCruce()) ir(Math.max(meta, est.t + (ELIGE + 0.6 - cruce()!)), false); };
+  const volver = (a: number) => { if (est.vuelve) return; est.visto[Math.max(0, est.b)] = 1; try { localStorage.setItem('tiempo.visto', JSON.stringify(est.visto)); } catch { /* it is only for this visit */ } est.vuelve = true; est.marcha = false; vueltaDe = est.t; vueltaT = 0; vueltaA = a; };
+  try { const v = JSON.parse(localStorage.getItem('tiempo.visto') ?? 'null') as number[] | null; if (v?.length === 4) est.visto = v; } catch { /* nothing seen yet */ }
+  bot.forEach((o, i) => { o.addEventListener('click', () => elegir(i, true)); o.addEventListener('focus', () => enCruce() && elegir(i)); });
+  salidas.querySelectorAll('button').forEach((o) => o.addEventListener('click', () => volver(o.dataset.ir === 'inicio' ? 0 : inicioDe('cruce') + CRUCE + 2)));
+  addEventListener('keydown', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(ev.key)) est.marcha = false;
+    if (!enCruce()) return;
+    if (ev.key === 'ArrowRight') elegir(eligio < 0 ? 2 : Math.min(3, eligio + 1));
+    if (ev.key === 'ArrowLeft') elegir(eligio < 0 ? 1 : Math.max(0, eligio - 1));
+    if (/^[1-4]$/.test(ev.key)) elegir(+ev.key - 1, true);
+  });
+  addEventListener('pointermove', (ev) => {
+    if (ev.pointerType !== 'mouse' || !enCruce()) return;
+    const x = (ev.clientX / innerWidth) * 2 - 1, y = 1 - (ev.clientY / innerHeight) * 2;
+    let k = -1, d0 = 9;
+    PUNTAS.forEach((o, i) => { const d = Math.hypot((o.x - x) * 1.3, o.y - y); if (d < d0) { d0 = d; k = i; } });
+    eligio = Math.hypot(x, y) < 0.16 ? -1 : k;
+  });
+  let x0 = 0;
+  addEventListener('touchstart', (ev) => (x0 = ev.touches[0].clientX), { passive: true });
+  addEventListener('touchmove', (ev) => { const x = ev.touches[0].clientX; if (enCruce() && Math.abs(x - x0) > 46) { const s = Math.sign(x - x0); elegir(clamp(eligio < 0 ? (s > 0 ? 2 : 1) : eligio + s, 0, 3)); x0 = x; } }, { passive: true });
+
+  let antes = performance.now(), lento = 0, vistos = 0, ritmo = 0;
+  const nacio = antes;
+  const paso = (ahora: number) => {
+    const crudo = ahora - antes, dt = clamp(crudo / 1000, 0, 0.05);
+    antes = ahora;
+    lento += crudo;
+    if (++vistos === 60) { if (lento / 60 > 25 && lento / 60 < 250 && nivel < 3 && ahora - nacio > 4000) calidad(nivel + 1); lento = vistos = 0; }
+    const de = est.t;
+    if (est.vuelve) {
+      // Time runs back along your own thread.
+      vueltaT += dt / (vueltaA === 0 ? 10 : 7);
+      const k = clamp(vueltaT), s = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+      est.t = mix(vueltaDe, vueltaA, s);
+      if (k >= 1) { est.vuelve = false; est.b = -1; eligio = -1; trazar(); trazarCono(); alto(); ir(vueltaA); }
+    } else {
+      if (est.marcha) { const k = cruce(), freno = k !== null && k > CRUCE && k < ELIGE - 0.5 && eligio < 0 ? 0.45 : 1; meta = Math.min(total, meta + dt * freno); scrollTo(0, meta * PX); if (meta >= total) est.marcha = false; }
+      const d = meta - est.t;
+      // (Far away, it goes there fast but it goes: time is never cut.)
+      est.t += d * (1 - Math.exp(-dt * 5));
+    }
+    const k = cruce();
+    if (k !== null && !est.vuelve) {
+      if (k < ELIGE && est.b >= 0 && !params.has('final')) { est.b = -1; }
+      if (k >= ELIGE && est.b < 0) { est.b = eligio < 0 ? 0 : eligio; trazar(); trazarCono(); alto(); meta = Math.min(meta, total); }
+      const cerca = k > CRUCE - 5 && k < ELIGE ? eligio : est.b;
+      for (let i = 0; i < 4; i++) est.va[i] += ((i === cerca ? 1 : 0) - est.va[i]) * (1 - Math.exp(-dt * 4));
+    }
+    const i = donde(est.t);
+    cuidar(i);
+    pinta(est.t, (ahora - nacio) / 1000 + 20, ahora);
+    if (sonido.on) {
+      const { acto, desde } = viaje[i], T = est.t - desde, l = lecturaDe(acto.hora(T));
+      const v = clamp((est.t - de) / Math.max(dt, 1e-3), -40, 40);
+      ritmo += (v - ritmo) * (1 - Math.exp(-dt * 7));
+      const escena = acto.escena(T);
+      if (escena !== sonando) { sonando = escena; sonandoDesde = est.t; }
+      sonido.update({ escena, ritmo: clamp(ritmo, -3, 3), salto: Math.abs(v) > 12, tiempo: ahora / 1000, desde: Math.max(0, est.t - sonandoDesde) * 0.55, logT: Number.isFinite(l.logT) ? l.logT : -2, velocidad: ritmo * 0.6, plasma: l.reloj === 0 && l.lt > -1 ? (1 - transparency(10 ** l.lt)) * ss(-1, 2, l.lt) : 0, onda: ahora / 1000, vacio: 0 });
+    }
+    requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
+}
+let sonando = '', sonandoDesde = 0;
+/** Where each end is on the screen (-1..1), for the hand (the crossing says it). */
+export const PUNTAS = [0, 1, 2, 3].map(() => ({ x: 9, y: 9 }));
+export const BOTONES = bot;
+
+/** Shaders that did not compile. */
+const errores = () => (e.renderer.info.programs ?? []).filter((x) => (x as unknown as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false).map((x) => JSON.stringify((x as unknown as { diagnostics: { vertexShader: { log: string }; fragmentShader: { log: string } } }).diagnostics).slice(0, 900));
+/** Tests: a contact sheet of these seconds of an act, saved in the project (needs ?cap=WxH). */
+async function hoja(ruta: string, id: string, lista: number[], cols = 4, tw = 600) {
+  const th = Math.round((tw * e.H) / e.W), o = document.createElement('canvas'), k = o.getContext('2d')!;
+  o.width = cols * tw; o.height = Math.ceil(lista.length / cols) * th;
+  await preparar(viaje.find((x) => x.acto.id === id)!.acto);
+  for (const [i, t] of lista.entries()) {
+    pinta(inicioDe(id) + t, 24 + t, 1e9 + i * 5000);
+    const x = (i % cols) * tw, y = Math.floor(i / cols) * th;
+    k.drawImage(canvas, x, y, tw, th);
+    if (params.has('hud')) { placa(donde(inicioDe(id) + t), inicioDe(id) + t, {}, 1e9 + i * 5000 + 3000); k.drawImage(plate, x, y, tw, th); }
+    k.fillStyle = '#ece7db'; k.font = '14px monospace';
+    k.fillText(t.toFixed(1), x + 8, y + 18);
+  }
+  const f = await new Promise<Blob>((r) => o.toBlob((x) => r(x!), 'image/jpeg', 0.92));
+  await fetch(`/__guardar?f=${ruta}`, { method: 'POST', body: f });
+  return [o.width, o.height, errores()];
+}
+const foto = async (id: string) => { await preparar(viaje.find((x) => x.acto.id === id)!.acto); };
+/** Tests: what a frame costs at each second of an act (ms), waiting for the GPU. */
+async function medir(id: string, lista: number[], n = 8) {
+  await preparar(viaje.find((x) => x.acto.id === id)!.acto);
+  const gl = e.renderer.getContext(), px = new Uint8Array(4), lee = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), d = inicioDe(id);
+  return lista.map((t) => { pinta(d + t, t); lee(); const x = performance.now(); for (let i = 0; i < n; i++) { pinta(d + t + i / 60, t + i / 60); lee(); } return [t, +((performance.now() - x) / n).toFixed(1)]; });
+}
+void llegaste;
+void empezar();

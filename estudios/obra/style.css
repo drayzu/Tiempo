@@ -1,0 +1,11 @@
+/* The remake's own: the names at the fork, and the two ways out at the end (the rest is the piece's). */
+#cruce button { position: fixed; left: 0; top: 0; width: max-content; max-width: 40vw; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-align: center; opacity: 0; pointer-events: none; text-shadow: 0 0 22px #000, 0 0 10px #000, 0 0 4px #000, 0 0 2px #000; will-change: transform, opacity; }
+#cruce i, #salidas i { display: block; font: italic clamp(21px, 1.9vw, 32px)/1.1 var(--serif); }
+#cruce small { font: 500 11px/1.6 var(--mono); letter-spacing: 0.06em; opacity: 0.9; }
+#cruce .visto small::after { content: ' · ✓'; color: var(--accent); }
+#cruce button:focus-visible, #salidas button:focus-visible { outline: 1px solid var(--accent); outline-offset: 8px; border-radius: 4px; }
+#salidas { position: fixed; left: 0; right: 0; bottom: 17%; display: flex; justify-content: center; gap: clamp(34px, 6vw, 90px); opacity: 0; pointer-events: none; }
+#salidas:not([inert]) button { pointer-events: auto; }
+#salidas button { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+#carga { position: fixed; left: 0; right: 0; top: 50%; text-align: center; opacity: 0.6; }
+@media (max-width: 600px) { #cruce small { display: none; } #cruce button { max-width: 30vw; } }
