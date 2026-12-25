@@ -4,5 +4,6 @@
 #cruce small { font: 500 11px/1.6 var(--mono); letter-spacing: 0.06em; opacity: 0.9; }
 #cruce .visto small::after { content: ' · ✓'; color: var(--accent); }
 #cruce button:focus-visible { outline: 1px solid var(--accent); outline-offset: 8px; border-radius: 4px; }
-#carga { position: fixed; left: 0; right: 0; top: 50%; text-align: center; opacity: 0.6; }
+/* (The light of the series, breathing while the piece gets ready: as `.marco-espera`, that comes later.) */
+#carga { position: fixed; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 2px #8fb4ff, 0 0 34px 8px rgba(143, 180, 255, 0.4); font-size: 0; opacity: 0; animation: marco-respira 1.7s 0.35s ease-in-out infinite alternate; }
 @media (max-width: 600px) { #cruce small { display: none; } #cruce button { max-width: 30vw; } }

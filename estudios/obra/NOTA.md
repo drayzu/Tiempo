@@ -13,6 +13,9 @@ Rama local `estelas`, sin push. Desde esta noche `index.html` de esta rama abre 
 - Celular: revisados todos los actos, en imágenes fijas a 390x844.
 - En vivo: reproducir, saltar, elegir con mouse, teclado y clic, volver al cruce, empezar de nuevo. La versión compilada carga sus texturas.
 
+- 25 dic: cuatro empalmes que saltaban ahora se funden (`FUNDE` en `main.ts`); README nuevo con portada y siete momentos (`docs/media/`, `tools/readme_media.py`). Todas las pruebas de `tools/pruebas.mjs` pasan.
+- Sin uso desde entonces, por decidir si se borra: en `docs/media`, `hero-*`, `header-*`, `scroll-*`, `star-*` y `vacuum-*`; en `tools`, `readme_cover.py` y `readme_svg.py`; y unos 35 archivos de la obra anterior en `src/`.
+
 ## Falta
 - El veredicto de Diego, y su sí para publicar.
 - Oír la música: las escenas nuevas (el oro, el temblor, bola de nieve, el cruce, el cierre) no se han escuchado.
