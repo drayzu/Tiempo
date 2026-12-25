@@ -30,6 +30,8 @@ const movil = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, in
 const e = crearEscenario(canvas, fijo, movil ? 1.25 : 1.5);
 e.acabado.uniforms.uGrain.value = 0.022;
 hornear(e.renderer);
+// (What glows starts to glow little by little: a hard threshold drew an edge around every light.)
+(e.bloom.highPassUniforms as Record<string, THREE.IUniform>).smoothWidth.value = 0.35;
 const RAD = Math.PI / 180;
 
 /** Seconds of film per pixel of page: what the published piece had. */
