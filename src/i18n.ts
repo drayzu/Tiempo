@@ -3,40 +3,22 @@
  * applied where text reaches the screen (the worlds' names, sentences and notes, the moments'
  * captions, the page's own copy). A missing entry simply shows the Spanish.
  *
- * The language: `?lang=en|es`, else the visitor's last choice, else the browser's language
- * (Spanish for Spanish speakers, English for everyone else).
+ * The language is chosen the same way in the seven pieces (marco.ts): the one asked for, the last
+ * one chosen, or the browser's.
  */
+import { idiomaInicial } from './marco/marco';
 
 export type Lang = 'es' | 'en';
-const KEY = 'tiempo.lang';
-
-export const lang: Lang = (() => {
-  const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('lang') : null;
-  if (q === 'en' || q === 'es') return q;
-  try {
-    const saved = localStorage.getItem(KEY);
-    if (saved === 'en' || saved === 'es') return saved;
-  } catch {
-    /* storage unavailable */
-  }
-  const nav = typeof navigator !== 'undefined' ? navigator.language : 'en';
-  return nav.toLowerCase().startsWith('es') ? 'es' : 'en';
-})();
+export const lang: Lang = idiomaInicial();
 
 /** The text in the current language. */
 export const tx = (es: string) => (lang === 'en' ? (EN[es] ?? es) : es);
 
-/** Switches language (remembered) and reloads in place. */
+/** (Only for the entry of before, src/main.ts, which no page opens now.) */
 export function switchLang() {
-  const next: Lang = lang === 'en' ? 'es' : 'en';
-  try {
-    localStorage.setItem(KEY, next);
-  } catch {
-    /* storage unavailable */
-  }
-  const url = new URL(location.href);
-  url.searchParams.delete('lang');
-  location.replace(url.toString());
+  const q = new URLSearchParams(location.search);
+  q.set('lang', lang === 'en' ? 'es' : 'en');
+  location.search = q.toString();
 }
 
 const EN: Record<string, string> = {

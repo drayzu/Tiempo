@@ -10,7 +10,7 @@ import { bbColor, bbVisible } from '../../src/lib/cuerpo-negro';
 import { cono, ficha, hud, llegaste, type Cono, type Lectura } from '../../src/engine/placa';
 import { crearSonido } from '../../src/engine/sonido';
 import { crearMarco } from '../../src/marco/marco';
-import { lang, switchLang, tx } from '../../src/i18n';
+import { lang, tx } from '../../src/i18n';
 import { crearEscenario } from '../cruce/escenario';
 import { CAL, FRIAS, respiro, clamp, hornear, mix, puntos, ss, telon, U, VOL, VOLU, type Uni } from './luz';
 import { CRUCE, ELIGE, objeto, PUNTAS, type Acto, type Ctx, type Hora, type Luz, type Pieza, type Viaje } from './acto';
@@ -39,7 +39,7 @@ const RAD = Math.PI / 180;
 const PX = 253;
 const est: Viaje = { t: 0, b: -1, va: [0, 0, 0, 0], visto: [0, 0, 0, 0], vuelve: false, marcha: false };
 const NOMBRES = ['frio', 'desgarro', 'colapso', 'vacio'];
-{ const f = NOMBRES.indexOf(params.get('final') ?? ''); if (f >= 0) est.b = f; }
+{ const f = NOMBRES.indexOf(params.get('final') ?? params.get('va') ?? ''); if (f >= 0) est.b = f; }
 
 // ---- The journey.
 interface Tramo { acto: Acto; desde: number }
@@ -263,7 +263,7 @@ async function empezar() {
   Object.assign(window, { prueba: { e, est, pinta, hoja, medir, calidad, ir, total: () => total, viaje: () => viaje.map((x) => [x.acto.id, x.desde, x.acto.dura]), nivel: () => nivel, hechos, errores, sonido, foto } });
   if (fijo) { document.body.classList.add('is-cap'); pinta(est.t, 20 + est.t); return; }
 
-  marco = crearMarco({ obra: 'tiempo', lang, acciones: { play: () => (est.marcha = !est.marcha), lamina: () => (conPlaca = !conPlaca), sonido: () => sonido.toggle(), idioma: switchLang } });
+  marco = crearMarco({ obra: 'tiempo', lang, acciones: { play: () => (est.marcha = !est.marcha), lamina: () => (conPlaca = !conPlaca), sonido: () => sonido.toggle(), idioma: () => { const q = new URLSearchParams(location.search); for (const k of ['en', 'p', 'final']) q.delete(k); q.set('lang', lang === 'es' ? 'en' : 'es'); q.set('t', est.t.toFixed(1)); if (est.b >= 0) q.set('va', NOMBRES[est.b]); else q.delete('va'); location.search = q.toString(); } } });
   marco.lamina(conPlaca);
   // At the end, the series' card; and here time can also run back: to the fork, or to the beginning.
   const otros = $('.marco-fin .marco-otros'), alCruce = document.createElement('button');
