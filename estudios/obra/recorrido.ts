@@ -13,8 +13,9 @@ import { tea } from './actos/tea';
 import { lluvia } from './actos/lluvia';
 import { ahora } from './actos/ahora';
 import { solmuere } from './actos/solmuere';
+import { cruce } from './actos/cruce';
 
 /** The whole piece, in order. After the crossing, the path you leaned towards; and the end is the same. */
-export const COMUNES: Acto[] = [apertura, antes, inflacion, plasma, niebla, amanecer, cuasar, vialactea, nube, rocas, tea, lluvia, ahora, solmuere];
+export const COMUNES: Acto[] = [apertura, antes, inflacion, plasma, niebla, amanecer, cuasar, vialactea, nube, rocas, tea, lluvia, ahora, solmuere, cruce];
 export const FINALES: Acto[][] = [[], [], [], []];
 export const CIERRE: Acto[] = [];

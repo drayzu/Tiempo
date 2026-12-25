@@ -15,18 +15,20 @@ export const R = {
   uVa: { value: new THREE.Vector4(0, 0, 0, 0) },
   uVisto: { value: new THREE.Vector4(0, 0, 0, 0) },
   uA: { value: 0 },
+  /** How far ahead they start to be seen (no thread ends in front of your eyes). */
+  uCerca: { value: 0.001 },
   uSolo: { value: 0 },
 };
 export const LB = 112;
 /** Left to right: the cold, the rip, the crunch, the vacuum. */
-const DIR: [number, number][] = [[-1.24, -0.10], [-0.46, 0.66], [0.52, 0.62], [1.24, -0.12]];
+export const DIR: [number, number][] = [[-1.24, -0.10], [-0.46, 0.66], [0.52, 0.62], [1.24, -0.12]];
 const abre = (s: number) => (s <= 0 ? 0 : 24 * (Math.sqrt(1 + (s / 34) ** 2) - 1));
 /** (They do not go straight: each one winds on its way.) */
 const curva = (s: number) => 5.5 * ss(4, 46, s) * (1 - ss(70, LB, s));
 export const centro = (b: number, s: number, o = new THREE.Vector3()) => o.set((DIR[b][0] * abre(s) + curva(s) * Math.sin(s * 0.062 + b * 2.1)) * R.uAbre.value.x, (DIR[b][1] * abre(s) + curva(s) * Math.cos(s * 0.055 + b * 1.7)) * R.uAbre.value.y, -s);
 
 const COMUN = /* glsl */ `
-  uniform float uS, uLargo, uA, uSolo; uniform vec2 uAbre; uniform vec4 uVa, uVisto;
+  uniform float uS, uLargo, uA, uSolo, uCerca; uniform vec2 uAbre; uniform vec4 uVa, uVisto;
   const vec2 DIR[4] = vec2[4](${DIR.map((d) => `vec2(${d[0].toFixed(2)}, ${d[1].toFixed(2)})`).join(',')});
   const vec3 COL[4] = vec3[4](vec3(0.30, 0.55, 1.0), vec3(0.25, 1.0, 0.86), vec3(1.0, 0.46, 0.13), vec3(0.72, 0.30, 1.0));
   vec3 cuerda(int id, vec4 h, float s, out vec3 c, out float a) {
@@ -49,7 +51,7 @@ export function crearCuerda(nHilos: number, tramos: number, nCuentas: number) {
     void hilo(int id, float k, out vec3 p, out vec3 c, out float s, out float a) {
       vec4 h = h4(id + 5); float z = uS + 0.15 + uLargo * pow(k, 2.3); p = cuerda(id, h, z, c, a);
       float pulso = pow(0.5 + 0.5 * sin(z * (0.10 + 0.12 * h.w) - uT * (1.1 + h.x) + h.y * 40.0), 9.0), d = z - uS;
-      s = 0.020 + 0.012 * h.w; a *= uA * 0.06 * (0.16 + 1.5 * pulso) * ss(uLargo, uLargo * 0.72, d) * (0.42 + 0.5 * h.z) * 0.75; c = mix(c, vec3(1.0), 0.22 * pulso);
+      s = 0.020 + 0.012 * h.w; a *= uA * 0.06 * (0.16 + 1.5 * pulso) * ss(uLargo, uLargo * 0.72, d) * ss(0.0, uCerca, d) * (0.42 + 0.5 * h.z) * 0.75; c = mix(c, vec3(1.0), 0.22 * pulso);
     }`, R);
   // The stars themselves, running along their threads.
   const cuentas = puntos(nCuentas, `${COMUN}

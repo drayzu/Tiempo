@@ -13,7 +13,7 @@ import { crearMarco } from '../../src/marco/marco';
 import { lang, switchLang, tx } from '../../src/i18n';
 import { crearEscenario } from '../cruce/escenario';
 import { CAL, clamp, hornear, mix, puntos, ss, telon, U, type Uni } from './luz';
-import { objeto, type Acto, type Ctx, type Hora, type Luz, type Pieza, type Viaje } from './acto';
+import { CRUCE, ELIGE, objeto, PUNTAS, type Acto, type Ctx, type Hora, type Luz, type Pieza, type Viaje } from './acto';
 import { COMUNES, FINALES, CIERRE } from './recorrido';
 
 /**
@@ -141,7 +141,7 @@ function trazarCono() {
     colors.push(v > 0.002 ? `rgba(${gam(bb.r)},${gam(bb.g)},${gam(bb.b)},${0.25 + 0.6 * v})` : 'rgba(143,180,255,0.05)');
   }
   const cr = viaje.find((x) => x.acto.id === 'cruce');
-  conoD = { length: total, ticks, colors, fork: cr ? (cr.desde + 60 - INICIO) / (total - INICIO) : undefined, start: INICIO };
+  conoD = { length: total, ticks, colors, fork: cr ? (cr.desde + CRUCE - INICIO) / (total - INICIO) : undefined, start: INICIO };
   const ruler = $('#ruler');
   ruler.replaceChildren(...ticks.map((q, i) => {
     const b = document.createElement('button');
@@ -172,6 +172,13 @@ function placa(i: number, t: number, luz: Luz, ahora: number) {
   if (tit[0] < 0.02 || tit[1] > 0.98) if (hud(g, u, H, l, named, inkT, ahora, 1, luz.sombra ?? 0)) { clearTimeout(hablar); hablar = window.setTimeout(() => (leer.textContent = named ? `${named.name}. ${named.fact}` : ''), 400); }
   ruler.style.pointerEvents = cromo * k > 0.5 ? '' : 'none';
   marco?.update({ p: t / total, playing: est.marcha, cromo, inicio: 1 - ss(0.2, 1.6, t), fin: 0 });
+  // The four names, at the fork.
+  bot.forEach((o, j) => {
+    const x = PUNTAS[j], a = acto.id === 'cruce' ? x.a : 0;
+    o.style.opacity = String(a); o.style.pointerEvents = a > 0.4 ? 'auto' : 'none'; o.tabIndex = a > 0.4 ? 0 : -1;
+    if (a > 0) o.style.transform = `translate(${x.bx.toFixed(1)}px, ${x.by.toFixed(1)}px) translate(-50%, -50%) scale(${x.k.toFixed(3)})`;
+    o.classList.toggle('visto', est.visto[j] > 0);
+  });
   const sal = acto.id === 'cierre' && !est.vuelve ? ss(acto.dura - 3.5, acto.dura - 1.5, T) : 0;
   salidas.style.opacity = String(sal); salidas.toggleAttribute('inert', sal < 0.6);
 }
@@ -213,7 +220,6 @@ const alto = () => (spacer.style.height = `${total * PX + innerHeight}px`);
 function ir(t: number, ya = true) { meta = clamp(t, 0, total); scrollTo(0, meta * PX); if (ya) est.t = meta; }
 /** The fork's own seconds (in the crossing's act). */
 const cruce = () => { const d = viaje.find((x) => x.acto.id === 'cruce')?.desde; return d === undefined ? null : est.t - d; };
-export const CRUCE = 60, ELIGE = 74;
 
 async function empezar() {
   document.documentElement.lang = lang;
@@ -309,9 +315,6 @@ async function empezar() {
   requestAnimationFrame(paso);
 }
 let sonando = '', sonandoDesde = 0;
-/** Where each end is on the screen (-1..1), for the hand (the crossing says it). */
-export const PUNTAS = [0, 1, 2, 3].map(() => ({ x: 9, y: 9 }));
-export const BOTONES = bot;
 
 /** Shaders that did not compile. */
 const errores = () => (e.renderer.info.programs ?? []).filter((x) => (x as unknown as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false).map((x) => JSON.stringify((x as unknown as { diagnostics: { vertexShader: { log: string }; fragmentShader: { log: string } } }).diagnostics).slice(0, 900));

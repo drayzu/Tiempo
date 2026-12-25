@@ -32,6 +32,19 @@ const ruta = (q: number, t: number, o: THREE.Vector3) => {
   o.set(0, 0, 0).addScaledVector(nn, -Math.cos(a * 0.35) * 0.35).addScaledVector(la, Math.cos(a)).addScaledVector(hh, Math.sin(a)).normalize().multiplyScalar(r);
   return o.multiplyScalar(1 - k).addScaledVector(nn, k * (0.6 + 0.62 * sa + 0.05 * sa * sa)).addScaledVector(la, k * Math.cos(q * 0.9) * (0.75 + 0.05 * sa)).addScaledVector(hh, k * Math.sin(q * 0.9) * (0.75 + 0.05 * sa));
 };
+/** Seen from a little over the Earth's road: from where, to where; the lens and the roll. */
+function mirador(t: number, p: THREE.Vector3, q: THREE.Vector3): [number, number] {
+  const s = t - GIG, gr = ss(30, 41, t), lj = ss(46, 58, t); p.set(2 + 6 * Math.sin(s * 0.05), mix(17, 31, gr) + 8 * lj, 131 - 3 * gr + 34 * lj); q.set(mix(-2, 5, gr), mix(3, 46, gr) * (1 - 0.9 * ss(45, 50, t)), 0);
+  return [mix(50, 60, ss(32, 44, t)) + 8 * ss(47, 54, t), 0.05 * Math.sin(s * 0.13) + 0.10 * lj];
+}
+/** Its sky (at no distance: only directions), which the next act still sees. */
+export const CIELO = `void cielo0(int id, out vec3 n, out vec3 c, out float s, out float a) { vec4 h = h4(id + 14301), g = h4(id + 104301); float cz = 2.0 * h.x - 1.0, f = h.y * 6.2832; n = vec3(sqrt(max(1.0 - cz * cz, 0.0)) * vec2(cos(f), sin(f)), cz); float m = pow(g.x, 7.0); c = mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.76, 0.52), g.y * g.y); s = 4.3 + 21.0 * m; a = 0.10 + 1.4 * m; }`;
+/** Its last picture: how the camera was turned, the lens, and which way your proton was (in the camera's own axes) and how far. */
+export function ultimaVista() {
+  const k = new THREE.PerspectiveCamera(), a = new THREE.Vector3(), b = new THREE.Vector3(), h = new THREE.Vector3(), [fov, giro] = mirador(62, a, b);
+  k.position.copy(a); k.lookAt(b); k.rotateZ(giro); ruta(62, 62, h); h.sub(a); const lejos = h.length();
+  return { giro: k.quaternion.clone(), fov, azul: h.normalize().applyQuaternion(k.quaternion.clone().invert()), lejos };
+}
 let todas: Pieza[] = [], sol: ReturnType<typeof telon>, seca: ReturnType<typeof telon>, ms: ReturnType<typeof medio>, giga: ReturnType<typeof telon>, mg: ReturnType<typeof medio>, neb: ReturnType<typeof telon>, mn: ReturnType<typeof medio>, tierra: ReturnType<typeof crearTierra>, cie: ReturnType<typeof crearCielo>, est: Pieza, polvo: Pieza, brasa: Pieza, azul: Pieza;
 const p = new THREE.Vector3(), q = new THREE.Vector3(), h = new THREE.Vector3(), w = new THREE.Vector3(), up = new THREE.Vector3();
 //               t   how far (log) round  up    look: along the tail   lens
@@ -48,7 +61,7 @@ export const solmuere: Acto = {
   escena: (t) => (t < 12 ? 'El Sol se apaga' : t < 28 ? 'La Tierra pierde sus océanos' : t < 46 ? 'Gigante roja' : 'Nebulosa planetaria'),
   async crear(c) {
     const b = `${import.meta.env.BASE_URL}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
-    est = puntos(Math.floor(5200 * c.q), `${RUTA} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 14301), g = h4(id + 104301); float cz = 2.0 * h.x - 1.0, f = h.y * 6.2832; p = uCam + vec3(sqrt(max(1.0 - cz * cz, 0.0)) * vec2(cos(f), sin(f)), cz) * 5000.0; float m = pow(g.x, 7.0); c = mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.76, 0.52), g.y * g.y); s = 4.3 + 21.0 * m; a = uEn * (0.10 + 1.4 * m); }`, uS, 8);
+    est = puntos(Math.floor(5200 * c.q), `${RUTA}${CIELO} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec3 n; cielo0(id, n, c, s, a); p = uCam + n * 5000.0; a *= uEn; }`, uS, 8);
     sol = telon(`${VOL}${SOLV}${RUTA} vec4 cielo(vec3 d, vec2 uv) { vec4 s = solv(d, uC.xyz, uC.w, 5.8, 0.66 * uSolA, 1.5, uTs * 1.4 + uT * 0.15, vec3(1.0, 0.80, 0.52)); return vec4(s.rgb, s.a * ss(0.0, 0.3, uSolA)); }`, uS);
     // The Earth that dries, and what it loses.
     seca = telon(`${VOL}${RUTA} uniform sampler2D uMapa, uNubes;
@@ -124,13 +137,11 @@ export const solmuere: Acto = {
     orb(39, 0.10, -1.05, 0.95, S.uMe, 36.0); orb(72, 0.060, 0.02, 1.7, S.uVe, 39.5); orb(101.5, 0.010, 0.085, 1.9, S.uTi, 99);
     if (t > 45.4) S.uTi.value.w = Math.max(0.0001, 1.9 * (1 - ss(46.5, 48, t)));
     S.uNe.value = NEBU(t)[0]; S.uNeA.value = ss(46.2, 49.5, t) * (1 - ss(57, 61.6, t)) * 1.0;
-    // Seen from a little over the Earth's road.
-    const gr = ss(30, 41, t), lj = ss(46, 58, t); p.set(2 + 6 * Math.sin(s * 0.05), mix(17, 31, gr) + 8 * lj, 131 - 3 * gr + 34 * lj); q.set(mix(-2, 5, gr), mix(3, 46, gr) * (1 - 0.9 * ss(45, 50, t)), 0);
-    c.camara(p, q, mix(50, 60, ss(32, 44, t)) + 8 * ss(47, 54, t), 0.05 * Math.sin(s * 0.13) + 0.10 * lj, undefined, 1.3);
-    const de = p.distanceTo(h); H.uHiT.value = t; H.uHiL.value = Math.min(9, 1 + s); H.uHiR.value = Math.min(de, 16) * 0.045; H.uHiV.value = 5; H.uHiG.value = Math.min(de, 16) * 0.13; H.uHiF.value = 0; H.uHiQ.value = 0.12; H.uHiA.value = 0.62 * ss(28.6, 31, t);
+    const [fo, gi] = mirador(t, p, q); c.camara(p, q, fo, gi, undefined, 1.3);
+    const de = p.distanceTo(h); H.uHiT.value = t; H.uHiL.value = Math.min(9, 1 + s); H.uHiR.value = Math.min(de, 16) * 0.045; H.uHiV.value = 5; H.uHiG.value = Math.min(de, 16) * 0.13; H.uHiF.value = 0; H.uHiQ.value = 0.12; H.uHiA.value = 0.62 * ss(28.6, 31, t) * (1 - ss(59.6, 61.8, t));
     c.azul(h, ss(28.4, 30, t), 0.7);
     // The ember: as big as the Earth, white.
-    const br = ss(46.8, 50, t); S.uBrA.value = br;
+    const br = ss(46.8, 50, t) * (1 - ss(59, 61.6, t)); S.uBrA.value = br;
     ver(todas, [est, t < 49.6 && todas[5], S.uNeA.value > 0.002 && todas[6], S.uNeA.value > 0.002 && polvo, br > 0.001 && todas[8], H.uHiA.value > 0.003 && azul]);
     return { expo: 1.1 * ss(28, 29.4, t), bloom: 0.42, radio: 0.7, umbral: 0.2, vineta: 0.42, sombra: 0.35 };
   },

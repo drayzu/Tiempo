@@ -37,6 +37,10 @@ export interface Ctx {
   /** Light over the whole frame. */
   velo(r: number, g: number, b: number): void;
 }
+/** The fork, in its act's own seconds: when it is open, and when the path is taken. */
+export const CRUCE = 67, ELIGE = 88;
+/** Where each end is on the screen (-1..1), for the hand; where its name goes (px), how much of it is seen, how big. */
+export const PUNTAS = [0, 1, 2, 3].map(() => ({ x: 9, y: 9, bx: 0, by: 0, a: 0, k: 1 }));
 export interface Viaje { t: number; b: number; va: number[]; visto: number[]; vuelve: boolean; marcha: boolean }
 
 export interface Acto {

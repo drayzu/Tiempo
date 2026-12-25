@@ -19,7 +19,7 @@ export const S = {
   uTubo: { value: 0 },
 };
 
-const COMUN = /* glsl */ `
+export const COMUN = /* glsl */ `
   uniform sampler2D tSim, tDat, tCen; uniform vec4 uSim; uniform float uSimT, uEstela, uSimA, uHiloA, uGasA, uTubo;
   vec4 cr(vec4 a, vec4 b, vec4 c, vec4 d, float x) { return b + 0.5 * x * (c - a + x * (2.0 * a - 5.0 * b + 4.0 * c - d + x * (3.0 * (b - c) + d - a))); }
   vec4 donde(int i, float t) {
