@@ -41,7 +41,7 @@ export const G = {
 };
 type U3 = Record<string, THREE.IUniform>;
 
-const COMUN = /* glsl */ `
+export const COMUN = /* glsl */ `
   uniform vec2 uSol, uLuna; uniform vec3 uSolD, uTu; uniform float uW, uAnual, uGiro, uHielo, uDeriva, uL, uCiud, uTA, uCA, uVa, uCola, uAzul, uRayo, uRayoA, uSat, uSatA, uCerca;
   vec3 dirLL(float la, float lo) { return vec3(cos(la) * cos(lo), sin(la), -cos(la) * sin(lo)); }
   /** 0 if the planet is in front of it. */
@@ -50,11 +50,8 @@ const COMUN = /* glsl */ `
   float dia(vec3 n) { if (uW < 0.002) return ss(-0.10, 0.42, dot(n, uSolD)); float s = 0.0; for (int i = 0; i < 9; i++) { float k = (float(i) + 0.5) / 9.0, de = uSol.y + uAnual * 0.40 * sin(k * 25.13 + 0.7); s += ss(-0.10, 0.42, dot(n, dirLL(de, uSol.x + uW * 6.2832 * k))); } return s / 9.0; }
 `;
 
-/** The sky's bodies and the planet, one sheet. */
-export function crearTierra(mapa: THREE.Texture, nubes: THREE.Texture) {
-  return telon(`${COMUN}${RUIDO}
-    uniform sampler2D uMapa, uNubes;
-    const float PI = 3.14159265;
+/** The Sun and the Moon over the whole exposure: a point, an arc, a band. */
+export const ASTROS = /* glsl */ `
     /** How far (radians) from a body's trail, and how much of it is left there. */
     float traza(vec3 d, vec2 q, float ancho, out float resto) {
       float lo = atan(-d.z, d.x), la = asin(clamp(d.y, -1.0, 1.0)), w = uW * 6.2832, x = mod(lo - q.x, 6.2832);
@@ -72,6 +69,14 @@ export function crearTierra(mapa: THREE.Texture, nubes: THREE.Texture) {
       k = mix(ss(1.0, 0.86, qq) * man * (0.012 + luz), r * ss(0.014, 0.004, D), ss(0.0, 0.02, uW));
       return c + vec3(0.86, 0.90, 1.0) * k * 2.2 / (1.0 + uW * 20.0) * (1.0 - 0.93 * uAnual);
     }
+`;
+
+/** The sky's bodies and the planet, one sheet. */
+export function crearTierra(mapa: THREE.Texture, nubes: THREE.Texture) {
+  return telon(`${COMUN}${RUIDO}
+    uniform sampler2D uMapa, uNubes;
+    const float PI = 3.14159265;
+    ${ASTROS}
     vec2 mapaUV(vec3 n, out float la, out float lo) {
       la = asin(clamp(n.y, -1.0, 1.0)); lo = atan(-n.z, n.x);
       // The Atlantic closes and the Americas go east; then all of it drifts a little (one of the versions).

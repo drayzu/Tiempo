@@ -102,6 +102,7 @@ export const tea: Acto = {
     if (an > 0) { // Turning with the ring, beside the one that grows.
       const a = al + 0.36 - 0.10 * ss(40, 48, t), R = RL - 0.26 - 0.1 * ss(40, 48, t); w.set(Math.cos(a) * R, 0.075 + 0.03 * Math.sin(t * 0.4), Math.sin(a) * R); p.lerp(w, an); const L = T.uLun.value, gi = ss(44.5, 49.5, t);
       w.set(L.x, L.y + 0.05, L.z); q.lerp(w, an); w.set(0, 0.25, 0); const m = 0.42 * an * (1 - ss(42, 45, t)); q.lerp(w, m * 0.5); q.lerp(w, gi); fov = mix(fov, 54, an); }
+    { const ca = ss(47.6, 50.2, t) ** 2; if (ca > 0) { w.copy(p).normalize().multiplyScalar(1.012); p.lerp(w, ca); } }
     c.camara(p, q, fov, 0.05 * Math.sin(t * 0.17) + 0.16 * an * (1 - ss(44, 49, t)), arr, 1.6);
     const fl = s > 0 ? 1.5 * Math.exp(-s * 1.1) * ss(0.02, 0.5, s) : 0; T.uFla.value.set(0.80, 0.05, 0.10, fl);
     ruta(t, h); T.uCab.value.copy(h); const de = p.distanceTo(h), tapa = (() => { w.copy(h).sub(p); const L = w.length(); w.divideScalar(L); n.copy(p).sub(new THREE.Vector3(T.uTie.value.x, T.uTie.value.y, T.uTie.value.z)); const b = n.dot(w), hq = b * b - n.lengthSq() + 0.97; return hq > 0 && L > -b ? 1 : 0; })();
