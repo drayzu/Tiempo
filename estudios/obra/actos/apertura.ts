@@ -81,7 +81,7 @@ export const apertura: Acto = {
       const a = ss(ti - 1.9, ti - 1.2, t) * (1 - ss(ti - 0.28, ti + 0.02, t)), si = S(ti)[0];
       if (a < 0.01) return;
       // (Before the ride begins the first ones are only read.)
-      const en = si > s + 0.4 ? proyectar(eje(si, q), c.e.camera, c.e.W, c.e.H) : { x: c.e.W * 0.5, y: c.e.H * 0.42, z: 0 };
+      const en = si > s + 0.4 ? proyectar(eje(si, q), c.e.camera, c.e.papelW, c.e.papelH) : { x: c.e.papelW * 0.5, y: c.e.papelH * 0.42, z: 0 };
       if (en.z < 1) rotulo(g, u, en.x, en.y - (26 + 8 * (i % 2)) * u, h.texto, 12.5, tinta, 0.82 * a, false);
     });
   },

@@ -14,6 +14,7 @@ Rama local `estelas`, sin push. Desde esta noche `index.html` de esta rama abre 
 - En vivo: reproducir, saltar, elegir con mouse, teclado y clic, volver al cruce, empezar de nuevo. La versión compilada carga sus texturas.
 
 - 25 dic: cuatro empalmes que saltaban ahora se funden (`FUNDE` en `main.ts`); README nuevo con portada y siete momentos (`docs/media/`, `tools/readme_media.py`). Todas las pruebas de `tools/pruebas.mjs` pasan.
+- 25 dic, fluidez (`estudios/cruce/fluidez.ts`): la nitidez de la película y la cantidad de luces bajan solas si la tarjeta de video no alcanza, y vuelven a subir; antes bajaban para siempre. Con la RTX 2060 (`GPU=fuerte node tools/pruebas.mjs ritmo:1/2`), media de unos 4,5 ms; en la integrada, en vivo, va a la velocidad de la pantalla.
 - Sin uso desde entonces, por decidir si se borra: en `docs/media`, `hero-*`, `header-*`, `scroll-*`, `star-*` y `vacuum-*`; en `tools`, `readme_cover.py` y `readme_svg.py`; y unos 35 archivos de la obra anterior en `src/`.
 
 ## Falta

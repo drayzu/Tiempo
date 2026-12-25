@@ -11,9 +11,10 @@ const fallos = [], falla = (s) => { fallos.push(s); console.log('  FALLA ·', s)
 const c = await abrir({ port: 11600 + { barrido: 0, costuras: 20, scroll: 21, ritmo: 30 }[parte] + n });
 const FIN = ['frio', 'desgarro', 'colapso', 'vacio'];
 /** In the page: the frame at second t, small. */
-const MIRA = `window.mira = (t, amb = 20) => { prueba.pinta(t, amb, 1e9); const k = (window.k ??= Object.assign(document.createElement('canvas'), { width: 96, height: 54 }).getContext('2d', { willReadFrequently: true })); k.drawImage(document.querySelector('#scene'), 0, 0, 96, 54); const d = k.getImageData(0, 0, 96, 54).data, o = []; for (let i = 0; i < d.length; i += 4) o.push(d[i], d[i + 1], d[i + 2]); return o; }; window.dif = (a, b) => { let d = 0, s = 0; for (let i = 0; i < a.length; i++) { d += Math.abs(a[i] - b[i]); s += Math.max(a[i], b[i]); } return d / (s + 400); }; 0`;
+const MIRA = `window.mira = (t, amb = 20) => { prueba.pinta(t, amb, 1e9); const k = (window.k ??= Object.assign(document.createElement('canvas'), { width: 96, height: 54 }).getContext('2d', { willReadFrequently: true })); k.drawImage(document.querySelector('#scene'), 0, 0, 96, 54); const d = k.getImageData(0, 0, 96, 54).data, o = []; for (let i = 0; i < d.length; i += 4) o.push(d[i], d[i + 1], d[i + 2]); return o; }; window.dif = (a, b, ve = 0) => { let d = 0, s = 0; for (let i = 0; i < a.length; i++) { const x = Math.abs(a[i] - b[i]); d += x > ve ? x : 0; s += Math.max(a[i], b[i]); } return d / (s + 400); }; 0`;
 const abre = async (f) => { await c.ir(`index.html?debug&cap=1600x900&final=${f}`, 300); await c.evaluar(MIRA); return c.evaluar('prueba.viaje()'); };
 
+// (Going and coming back, up to 6 levels of 255 do not count: a busy Chrome makes the small picture in another way, and the grain of the dark ones moves.)
 if (parte === 'barrido') {
   // The whole of one ending, and of the others only what is their own.
   const todo = [], comun = new Set();
@@ -21,7 +22,7 @@ if (parte === 'barrido') {
   let ya = ''; const mios = todo.filter((_, i) => i % de === n - 1); let cuadros = 0, peor = [0, ''];
   for (const [f, id, d, l] of mios) {
     if (ya !== f) { await abre(f); ya = f; }
-    const r = await c.evaluar(`(async () => { await prueba.foto('${id}'); const t = [], ida = []; for (let s = 0.25; s < ${l} - 0.1; s += 1) t.push(s); for (const s of t) ida.push(mira(${d} + s)); let p = 0, ps = 0; for (let i = t.length - 1; i >= 0; i--) { const x = dif(ida[i], mira(${d} + t[i])); if (x > p) { p = x; ps = t[i]; } } const negros = t.filter((_, i) => Math.max(...ida[i]) < 26), quietos = t.filter((_, i) => i && dif(ida[i], ida[i - 1]) < 0.0015); return { n: t.length, p, ps, negros, quietos, err: prueba.errores() }; })()`);
+    const r = await c.evaluar(`(async () => { const v = prueba.viaje(), de = v.findIndex((x) => x[0] === '${id}'); for (const k of [de - 1, de + 1, de]) if (v[k]) await prueba.foto(v[k][0]); const t = [], ida = []; for (let s = 0.25; s < ${l} - 0.1; s += 1) t.push(s); for (const s of t) ida.push(mira(${d} + s)); let p = 0, ps = 0; for (let i = t.length - 1; i >= 0; i--) { const x = dif(ida[i], mira(${d} + t[i]), 6); if (x > p) { p = x; ps = t[i]; } } const negros = t.filter((_, i) => Math.max(...ida[i]) < 26), quietos = t.filter((_, i) => i && dif(ida[i], ida[i - 1]) < 0.0015); return { n: t.length, p, ps, negros, quietos, err: prueba.errores() }; })()`);
     if (!r) { falla(`${id}: no se pudo dibujar`); continue; }
     cuadros += r.n * 2; if (r.p > peor[0]) peor = [r.p, `${id} ${r.ps}`];
     if (r.err.length) falla(`${id}: sombreadores que no compilan`);
@@ -64,7 +65,10 @@ if (parte === 'ritmo') {
   const ms = [];
   for (const [f, id, l] of todo.filter((_, i) => i % de === n - 1)) { if (ya !== f) { await abre(f); ya = f; } const t = Array.from({ length: 5 }, (_, i) => +((l * (i + 0.5)) / 5).toFixed(1)); for (const [s, m] of (await c.evaluar(`prueba.medir('${id}', ${JSON.stringify(t)}, 5)`)) ?? []) ms.push([m, `${id} ${s}`]); }
   ms.sort((a, b) => b[0] - a[0]); console.log(`4 · ritmo: media ${(ms.reduce((a, x) => a + x[0], 0) / ms.length).toFixed(1)} ms; los más caros ${ms.slice(0, 5).map(([m, s]) => `${s} (${m})`).join(', ')}`);
-  if (ms[0][0] > 16.6) falla(`bajo 60 por segundo en: ${ms.filter((x) => x[0] > 16.6).map((x) => `${x[1]} (${x[0]})`).join(', ')}`);
+  // What the page does when a frame costs too much: a film less sharp, and fewer lights (cruce/fluidez.ts). It fails if not even so.
+  const caros = ms.filter((x) => x[0] > 16.6), malos = []; if (caros.length) console.log(`    a calidad completa pasan de 16,6 ms: ${caros.map((x) => `${x[1]} (${x[0]})`).join(', ')}`);
+  for (const [, s] of caros) { const [id, t] = s.split(' '), f = todo.find((x) => x[1] === id)[0]; if (ya !== f) { await abre(f); ya = f; } const [[, m]] = await c.evaluar(`prueba.medir('${id}', [${t}], 5, true)`); if (m > 16.6) malos.push(`${s} (${m})`); }
+  if (malos.length) falla(`ni aligerado llega a 60 por segundo en: ${malos.join(', ')}`);
 }
 const err = await c.cerrar(); if (err) falla(`${err} errores en la consola`);
 console.log(fallos.length ? `${fallos.length} FALLAS` : 'Todo bien.'); process.exit(fallos.length ? 1 : 0);

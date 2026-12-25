@@ -12,6 +12,7 @@ import { crearSonido } from '../../src/engine/sonido';
 import { crearMarco } from '../../src/marco/marco';
 import { lang, tx } from '../../src/i18n';
 import { crearEscenario } from '../cruce/escenario';
+import { crearFluidez } from '../cruce/fluidez';
 import { CAL, FRIAS, respiro, clamp, hornear, mix, puntos, ss, telon, U, VOL, VOLU, type Uni } from './luz';
 import { CRUCE, ELIGE, objeto, PUNTAS, type Acto, type Ctx, type Hora, type Luz, type Pieza, type Viaje } from './acto';
 import { COMUNES, FINALES, CIERRE } from './recorrido';
@@ -77,20 +78,24 @@ const c: Ctx = {
 };
 
 // ---- Each act is built a little before it is needed, and let go once it is far.
-interface Hecho { piezas: Pieza[]; listo: boolean }
+interface Hecho { piezas: Pieza[]; listo: boolean; va: Promise<void> }
 const hechos = new Map<string, Hecho>();
-let nivel = 0;
-const Q = [1, 0.62, 0.42, 0.28];
+/** How much of its lights there is (a slower machine: fewer, each a little brighter). */
+let cuota = 1;
 function ajustar(p: Pieza) {
   if (p.fija || !p.n) return;
-  const q = Q[nivel], n = Math.max(1, Math.floor(p.n * q));
+  const q = cuota, n = Math.max(1, Math.floor(p.n * q));
   if (p.pts) p.pts.geometry.setDrawRange(0, n); else if (p.mesh) (p.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = n;
   if (p.u?.uGana) p.u.uGana.value = 1 / q ** 0.72;
 }
-async function preparar(acto: Acto) {
-  if (hechos.has(acto.id)) return;
-  const h: Hecho = { piezas: [], listo: false };
+/** Ready when it resolves, also if somebody else had already asked for it. */
+function preparar(acto: Acto): Promise<void> {
+  const ya = hechos.get(acto.id); if (ya) return ya.va;
+  const h: Hecho = { piezas: [], listo: false, va: Promise.resolve() };
   hechos.set(acto.id, h);
+  return (h.va = armar(acto, h));
+}
+async function armar(acto: Acto, h: Hecho) {
   c.asp = e.camera.aspect;
   const piezas = await acto.crear(c);
   if (!hechos.has(acto.id)) { piezas.forEach(soltar); return; }
@@ -180,7 +185,7 @@ let sobre: number | null = null, conPlaca = params.has('lamina'), hablar = 0;
 let marco: ReturnType<typeof crearMarco> | null = null;
 
 function placa(i: number, t: number, luz: Luz, ahora: number) {
-  const W = e.W, H = e.H, u = H / 860, { acto } = viaje[i], T = t - viaje[i].desde, inkT = luz.tinta ?? 0;
+  const W = e.papelW, H = e.papelH, u = H / 860, { acto } = viaje[i], T = t - viaje[i].desde, inkT = luz.tinta ?? 0;
   if (plate.width !== W || plate.height !== H) { plate.width = W; plate.height = H; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
   // The title comes in the white light of the opening, and the frame of the page after it.
@@ -270,13 +275,8 @@ function pinta(t: number, amb: number, ahora = performance.now()) {
 }
 let revelado: Luz = {};
 
-const DPR = e.dpr;
-/** A slower machine: fewer lights, each a little brighter; then fewer pixels. */
-function calidad(n: number) {
-  nivel = n; CAL.div = [1, 1.3, 1.6, 2][n];
-  for (const h of hechos.values()) h.piezas.forEach(ajustar);
-  const d = Math.min(DPR, [9, 1, 0.85, 0.7][n]); if (e.dpr !== d) e.dpr = d;
-}
+/** A slower machine: the film less sharp, and then fewer lights; and back, when there is room. */
+const fluidez = crearFluidez(e, (parte) => { cuota = parte; for (const h of hechos.values()) h.piezas.forEach(ajustar); });
 
 const sonido = crearSonido();
 let meta = 0, eligio = -1;
@@ -296,7 +296,7 @@ async function empezar() {
   // (Asked for by name: a canvas does not wait for a letter it has never used.)
   await Promise.all(['40px "Instrument Serif"', 'italic 40px "Instrument Serif"', '500 16px "Geist Variable"', '500 11px "Geist Mono Variable"'].map((f) => document.fonts.load(f, 'aé¿·⁻¹²')));
   $('#carga').remove();
-  Object.assign(window, { prueba: { e, est, pinta, hoja, medir, calidad, ir, total: () => total, viaje: () => viaje.map((x) => [x.acto.id, x.desde, x.acto.dura]), nivel: () => nivel, hechos, errores, sonido, foto } });
+  Object.assign(window, { prueba: { e, est, pinta, hoja, medir, ir, total: () => total, viaje: () => viaje.map((x) => [x.acto.id, x.desde, x.acto.dura]), estado: () => fluidez.estado, hechos, errores, sonido, foto } });
   if (fijo) { document.body.classList.add('is-cap'); pinta(est.t, 20 + est.t); return; }
 
   marco = crearMarco({ obra: 'tiempo', lang, acciones: { play: () => (est.marcha = !est.marcha), lamina: () => (conPlaca = !conPlaca), sonido: () => sonido.toggle(), idioma: () => { const q = new URLSearchParams(location.search); for (const k of ['en', 'p', 'final']) q.delete(k); q.set('lang', lang === 'es' ? 'en' : 'es'); q.set('t', est.t.toFixed(1)); if (est.b >= 0) q.set('va', NOMBRES[est.b]); else q.delete('va'); location.search = q.toString(); } } });
@@ -342,20 +342,12 @@ async function empezar() {
   addEventListener('touchstart', (ev) => (x0 = ev.touches[0].clientX), { passive: true });
   addEventListener('touchmove', (ev) => { const x = ev.touches[0].clientX; if (enCruce() && Math.abs(x - x0) > 46) { const s = Math.sign(x - x0); elegir(clamp(eligio < 0 ? (s > 0 ? 2 : 1) : eligio + s, 0, 3)); x0 = x; } }, { passive: true });
 
-  let antes = performance.now(), ritmo = 0, probado: { ms: number; acto: number } | null = null, piso = 0;
-  const nacio = antes, ritmos: number[] = [];
+  let antes = performance.now(), ritmo = 0;
+  const nacio = antes;
   const paso = (ahora: number) => {
     const crudo = ahora - antes, dt = clamp(crudo / 1000, 0, 0.05);
     antes = ahora;
-    if (ritmos.push(crudo) === 60) {
-      const ms = ritmos.sort((a, b) => a - b)[30], acto = donde(est.t);
-      // (If fewer lights did not make it faster, it is not the lights: the screen, or the browser, goes at that pace.)
-      if (probado && acto !== probado.acto) { calidad(nivel - 1); probado = null; }
-      else if (probado) { if (ms > probado.ms * 0.9) { calidad(nivel - 1); piso = ms; } probado = null; }
-      else if (ms > 25 && ms < 250 && nivel < 3 && ahora - nacio > 4000 && ms > piso * 1.2) { probado = { ms, acto }; calidad(nivel + 1); }
-      else probado = null;
-      ritmos.length = 0;
-    }
+    fluidez.sigue(crudo / 1000);
     const de = est.t;
     if (est.vuelve) {
       // Time runs back along your own thread.
@@ -378,7 +370,7 @@ async function empezar() {
     }
     const i = donde(est.t);
     cuidar(i);
-    pinta(est.t, (ahora - nacio) / 1000 + 20, ahora);
+    fluidez.antes(); pinta(est.t, (ahora - nacio) / 1000 + 20, ahora); fluidez.despues();
     if (sonido.on) {
       const { acto, desde } = viaje[i], T = est.t - desde, l = lecturaDe(acto.hora(T));
       const v = clamp((est.t - de) / Math.max(dt, 1e-3), -40, 40);
@@ -418,7 +410,9 @@ async function hoja(ruta: string, id: string, lista: number[], cols = 4, tw = 60
 }
 const foto = async (id: string) => { await preparar(viaje.find((x) => x.acto.id === id)!.acto); };
 /** Tests: what a frame costs at each second of an act (ms), waiting for the GPU. */
-async function medir(id: string, lista: number[], n = 8) {
+/** What a frame costs; `alivio`, as the page draws it on a machine that cannot keep up. */
+async function medir(id: string, lista: number[], n = 8, alivio = false) {
+  if (alivio) { e.nitidez = 0.48; cuota = 0.4; for (const h of hechos.values()) h.piezas.forEach(ajustar); try { return await medir(id, lista, n); } finally { e.nitidez = 1; cuota = 1; for (const h of hechos.values()) h.piezas.forEach(ajustar); } }
   await preparar(viaje.find((x) => x.acto.id === id)!.acto);
   const gl = e.renderer.getContext(), px = new Uint8Array(4), lee = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px), d = inicioDe(id);
   return lista.map((t) => { pinta(d + t, t); lee(); const x = performance.now(); for (let i = 0; i < n; i++) { pinta(d + t + i / 60, t + i / 60); lee(); } return [t, +((performance.now() - x) / n).toFixed(1)]; });
