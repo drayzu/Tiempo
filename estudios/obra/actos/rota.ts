@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { cargar } from '../../../src/horizontes/mapas';
 import { camino } from '../camino';
 import { crearAzul, h4, hiloAzul, hilos, medio, mix, pista, puntos, SOLV, ss, telon, u1, u3, VOL, VOLU, type Uni } from '../luz';
+import { RAIZ } from '../raiz';
 import { ver, type Acto, type Pieza } from '../acto';
 
 /**
@@ -40,7 +41,7 @@ export const rota: Acto = {
   hora: () => [3, 10.342],
   escena: (t) => (t < 14 ? 'Faltan tres meses' : 'Faltan treinta minutos'),
   async crear(c) {
-    const b = `${import.meta.env.BASE_URL}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
+    const b = `${RAIZ}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
     via = camino(KE, 1, 768);
     est = hilos(Math.floor(1500 * c.q), 6, `${COM} void hilo(int id, float k, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 331), g = h4(id + 3331); float cz = 2.0 * h.x - 1.0, f = 6.2832 * h.y; vec3 n = vec3(sqrt(1.0 - cz * cz) * vec2(cos(f), sin(f)), cz); float x = uTr + 3.0 + 9.0 * h.z, l = 0.35 * k; p = n * (700.0 + 2600.0 * h.w) * (1.0 + 0.055 * (x - l) * (x - l) * 0.25); c = mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.72, 0.46), g.x); float m = pow(g.y, 6.0); s = 3.0 + 12.0 * m; a = (0.40 + 1.5 * m) * (1.0 - k) * ss(30.0, 6.0, uTr) * ss(0.0, 1.5, uTr); }`, uS, 4);
     sol = telon(`${VOL}${SOLV}${COM} vec4 cielo(vec3 d, vec2 uv) { vec4 s = solv(d, vec3(0.0), 4.2, 4.6, 0.95 * uSt, 1.4, uTr * 1.6, vec3(1.0, 0.78, 0.50)); return vec4(s.rgb, s.a * ss(0.0, 0.3, uSt)); }`, uS);

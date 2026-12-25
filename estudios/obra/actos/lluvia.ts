@@ -3,6 +3,7 @@ import { cargar } from '../../../src/horizontes/mapas';
 import { ASTROS, COMUN, crearCielo, crearProton, G } from '../../ahora/tierra';
 import { cieloEn, dir, dondeEstas } from '../../ahora/lugar';
 import { crearAzul, hiloAzul, hilos, medio, mix, pista, puntos, RUIDO, ss, telon, u1, u3, u4, VOL, VOLU, type Uni } from '../luz';
+import { RAIZ } from '../raiz';
 import { cortar, moverPlacas, PL, PLACAS, plaza } from '../placas';
 import { hitos } from '../hitos';
 import { ver, type Acto, type Pieza } from '../acto';
@@ -42,8 +43,8 @@ export const lluvia: Acto = {
   hora: (t) => [1, EDAD(t)[0]],
   escena: (t) => (t < 18 ? 'Llueve' : t < 33 ? 'Hacia ahora' : t < 49 ? 'Bola de nieve' : 'Un solo continente'),
   async crear(c) {
-    const b = `${import.meta.env.BASE_URL}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
-    cortar(dia);
+    const b = `${RAIZ}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
+    await cortar(dia);
     bajo = telon(`${VOL}${RUTA}
       float alt(vec2 x) { return 2.1 * (vo(vec3(x * 0.021, 0.31)).r - 0.47) + 0.95 * (vo(vec3(x * 0.072, 0.62)).b - 0.36) + 0.20 * (vo(vec3(x * 0.27, 0.12)).b - 0.4); }
       float grieta(vec2 x) { vec4 a = vo(vec3(x * 0.050, 0.8)), b = vo(vec3(x * 0.13 + 0.03 * a.r, 0.4)); vec4 e = vo(vec3(x * 0.31 + 0.05 * b.r, 0.7)); float zo = ss(0.30, 0.68, vo(vec3(x * 0.012, 0.15)).r); return max(max(ss(0.40, 0.84, a.g), 0.8 * ss(0.44, 0.88, b.g)), 0.45 * ss(0.50, 0.92, e.g)) * (0.25 + 0.95 * zo); }

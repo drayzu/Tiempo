@@ -27,6 +27,7 @@ export const FICHAS: Record<string, string[]> = {
   'Nace la Luna': ['Tea, del tamaño de Marte: la hipótesis del gran impacto'],
   'Llueve': ['océanos hace ~4 400 millones de años (circones de Jack Hills)'],
   'Hacia ahora': ['la bruma naranja: un modelo de la Tierra de hace más de 2 500 millones de años'],
+  'ahora:Hacia ahora': ['edad del universo: 13 787 ± 20 millones de años'],
   'Bola de nieve': ['la glaciación Sturtiense: hace unos 717 a 660 millones de años', 'se discute si el ecuador se cerró por completo'],
   'Un solo continente': ['Pangea se armó hace más de 300 millones de años', 'empezó a partirse hace unos 200 millones de años'],
   'Este protón está en ti': ['edad del universo: 13 787 ± 20 millones de años', 'el fondo de microondas: 2,725 K', 'el universo observable: ~93 000 millones de años luz'],

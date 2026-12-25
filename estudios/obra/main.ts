@@ -12,7 +12,7 @@ import { crearSonido } from '../../src/engine/sonido';
 import { crearMarco } from '../../src/marco/marco';
 import { lang, switchLang, tx } from '../../src/i18n';
 import { crearEscenario } from '../cruce/escenario';
-import { CAL, clamp, hornear, mix, puntos, ss, telon, U, VOL, VOLU, type Uni } from './luz';
+import { CAL, FRIAS, respiro, clamp, hornear, mix, puntos, ss, telon, U, VOL, VOLU, type Uni } from './luz';
 import { CRUCE, ELIGE, objeto, PUNTAS, type Acto, type Ctx, type Hora, type Luz, type Pieza, type Viaje } from './acto';
 import { COMUNES, FINALES, CIERRE } from './recorrido';
 import { FICHAS } from './textos';
@@ -97,9 +97,30 @@ async function preparar(acto: Acto) {
   piezas.forEach((p, i) => { const o = objeto(p); o.renderOrder = i; o.visible = false; ajustar(p); });
   const g = new THREE.Scene();
   piezas.forEach((p) => g.add(objeto(p)));
-  if (!fijo) { piezas.forEach((p) => (objeto(p).visible = true)); try { await e.renderer.compileAsync(g, e.camera); } catch { /* it will compile when seen */ } }
+  const frias = FRIAS.splice(0);
+  if (!fijo) { piezas.forEach((p) => (objeto(p).visible = true)); try { await Promise.all([g, ...frias].map((s) => e.renderer.compileAsync(s, e.camera))); await calentar([g, ...frias], () => viaje[donde(est.t)].acto.id === acto.id); } catch { /* it will compile when seen */ } }
   piezas.forEach((p) => { objeto(p).visible = false; e.scene.add(objeto(p)); });
   h.piezas = piezas; h.listo = true;
+}
+/** Its textures go up, and each thing is drawn once where nobody sees it, a little in each frame: so nothing stumbles when its time comes. */
+const brasero = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType, depthBuffer: false });
+async function calentar(escenas: THREE.Scene[], urge: () => boolean) {
+  const vistas = new Set<THREE.Texture>();
+  for (const s of escenas) for (const o of [...s.children] as THREE.Mesh[]) {
+    for (const x of Object.values((o.material as THREE.ShaderMaterial).uniforms ?? {})) {
+      const t = x.value as THREE.Texture | null;
+      if (!t?.isTexture || t.isRenderTargetTexture || !t.image || vistas.has(t)) continue;
+      vistas.add(t); if (urge()) return; e.renderer.initTexture(t); await respiro();
+    }
+  }
+  for (const s of escenas) for (const o of [...s.children]) {
+    if (urge()) return;
+    const antes = s.children.map((x) => x.visible);
+    s.children.forEach((x) => (x.visible = x === o));
+    e.renderer.setRenderTarget(brasero); e.renderer.render(s, e.camera); e.renderer.setRenderTarget(null);
+    s.children.forEach((x, i) => (x.visible = antes[i]));
+    await respiro();
+  }
 }
 function soltar(p: Pieza) {
   const o = objeto(p);
@@ -135,7 +156,7 @@ let conoD: Cono, INICIO = 0, eraDe: string[] = [];
 function trazarCono() {
   INICIO = viaje.find((x) => x.acto.id === 'antes')?.desde ?? 0;
   const ticks = viaje.flatMap(({ acto, desde }) => acto.eras.map(([s, l, a, k]) => ({ beat: desde + s, label: tx(l), acto: a, certeza: k })));
-  eraDe = viaje.flatMap(({ acto }) => acto.eras.map((x) => x[1]));
+  eraDe = viaje.flatMap(({ acto }) => acto.eras.map((x) => (FICHAS[`${acto.id}:${x[1]}`] ? `${acto.id}:${x[1]}` : x[1])));
   const bb = { r: 0, g: 0, b: 0 }, colors: string[] = [];
   for (let k = 0; k <= 160; k++) {
     const t = INICIO + (k / 160) * (total - INICIO), x = viaje[donde(t)], l = lecturaDe(x.acto.hora(t - x.desde)), T = 10 ** Math.min(Number.isFinite(l.logT) ? l.logT : -5, 30), v = l.reloj === 0 && l.lt > -32 ? bbVisible(T) : 0;
@@ -215,11 +236,12 @@ function pinta(t: number, amb: number, ahora = performance.now()) {
 }
 let revelado: Luz = {};
 
+const DPR = e.dpr;
 /** A slower machine: fewer lights, each a little brighter; then fewer pixels. */
 function calidad(n: number) {
   nivel = n; CAL.div = [1, 1.3, 1.6, 2][n];
   for (const h of hechos.values()) h.piezas.forEach(ajustar);
-  if (n) e.dpr = Math.min(e.dpr, [1.5, 1, 0.85, 0.7][n]);
+  const d = Math.min(DPR, [9, 1, 0.85, 0.7][n]); if (e.dpr !== d) e.dpr = d;
 }
 
 const sonido = crearSonido();
@@ -256,7 +278,7 @@ async function empezar() {
   // ---- The fork: leaning towards an end is choosing it.
   let vueltaDe = 0, vueltaT = 0, vueltaA = 0;
   const enCruce = () => { const k = cruce(); return k !== null && k > CRUCE - 5 && k < ELIGE; };
-  const elegir = (i: number, entrar = false) => { eligio = i; if (entrar && enCruce()) ir(Math.max(meta, est.t + (ELIGE + 0.6 - cruce()!)), false); };
+  const elegir = (i: number, entrar = false) => { eligio = i; if (entrar && enCruce()) { est.marcha = true; ir(Math.max(meta, est.t + (ELIGE + 0.6 - cruce()!)), false); } };
   const volver = (a: number) => { if (est.vuelve) return; est.visto[Math.max(0, est.b)] = 1; try { localStorage.setItem('tiempo.visto', JSON.stringify(est.visto)); } catch { /* it is only for this visit */ } est.vuelve = true; est.marcha = false; vueltaDe = est.t; vueltaT = 0; vueltaA = a; };
   try { const v = JSON.parse(localStorage.getItem('tiempo.visto') ?? 'null') as number[] | null; if (v?.length === 4) est.visto = v; } catch { /* nothing seen yet */ }
   bot.forEach((o, i) => { o.addEventListener('click', () => elegir(i, true)); o.addEventListener('focus', () => enCruce() && elegir(i)); });
@@ -280,17 +302,24 @@ async function empezar() {
   addEventListener('touchstart', (ev) => (x0 = ev.touches[0].clientX), { passive: true });
   addEventListener('touchmove', (ev) => { const x = ev.touches[0].clientX; if (enCruce() && Math.abs(x - x0) > 46) { const s = Math.sign(x - x0); elegir(clamp(eligio < 0 ? (s > 0 ? 2 : 1) : eligio + s, 0, 3)); x0 = x; } }, { passive: true });
 
-  let antes = performance.now(), lento = 0, vistos = 0, ritmo = 0;
-  const nacio = antes;
+  let antes = performance.now(), ritmo = 0, probado: { ms: number; acto: number } | null = null, piso = 0;
+  const nacio = antes, ritmos: number[] = [];
   const paso = (ahora: number) => {
     const crudo = ahora - antes, dt = clamp(crudo / 1000, 0, 0.05);
     antes = ahora;
-    lento += crudo;
-    if (++vistos === 60) { if (lento / 60 > 25 && lento / 60 < 250 && nivel < 3 && ahora - nacio > 4000) calidad(nivel + 1); lento = vistos = 0; }
+    if (ritmos.push(crudo) === 60) {
+      const ms = ritmos.sort((a, b) => a - b)[30], acto = donde(est.t);
+      // (If fewer lights did not make it faster, it is not the lights: the screen, or the browser, goes at that pace.)
+      if (probado && acto !== probado.acto) { calidad(nivel - 1); probado = null; }
+      else if (probado) { if (ms > probado.ms * 0.9) { calidad(nivel - 1); piso = ms; } probado = null; }
+      else if (ms > 25 && ms < 250 && nivel < 3 && ahora - nacio > 4000 && ms > piso * 1.2) { probado = { ms, acto }; calidad(nivel + 1); }
+      else probado = null;
+      ritmos.length = 0;
+    }
     const de = est.t;
     if (est.vuelve) {
       // Time runs back along your own thread.
-      vueltaT += dt / (vueltaA === 0 ? 10 : 7);
+      vueltaT += Math.min(crudo / 1000, 0.6) / (vueltaA === 0 ? 10 : 7);
       const k = clamp(vueltaT), s = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
       est.t = mix(vueltaDe, vueltaA, s);
       if (k >= 1) { est.vuelve = false; est.b = -1; eligio = -1; trazar(); trazarCono(); alto(); ir(vueltaA); }

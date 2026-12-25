@@ -4,6 +4,7 @@ import { luces } from '../../ahora/ciudades';
 import { cieloEn, dir, dondeEstas, hielo } from '../../ahora/lugar';
 import { crearCielo, crearLuces, crearProton, crearSatelites, crearTierra, crearTu, G, V } from '../../ahora/tierra';
 import { clamp, mix, pista, ss } from '../luz';
+import { RAIZ } from '../raiz';
 import { hitos, rotulo } from '../hitos';
 import { ver, type Acto, type Pieza } from '../acto';
 
@@ -37,7 +38,7 @@ export const ahora: Acto = {
   hora: (t) => { const D = dias(t) / 365.25; return ahoraMismo(t) ? [2, 0] : D > 0 ? [1, Math.log10(Math.max(D, 1e-9))] : [3, Math.log10(Math.max(-D, 1e-9))]; },
   escena: (t) => (t < 3 ? 'Un solo continente' : t < PARA - 1 ? 'Las últimas luces' : t < SIGUE ? 'Este protón está en ti' : 'Y el tiempo sigue'),
   async crear(c) {
-    const b = `${import.meta.env.BASE_URL}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
+    const b = `${RAIZ}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
     // Where there is ground, so that nothing shines in the sea.
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512;
     const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(dia.image as HTMLImageElement, 0, 0, 1024, 512);

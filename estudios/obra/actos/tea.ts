@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crearAzul, hiloAzul, hilos, medio, mix, pista, puntos, ss, telon, u1, u3, u4, VOL, VOLU, type Uni } from '../luz';
+import { respiro, crearAzul, hiloAzul, hilos, medio, mix, pista, puntos, ss, telon, u1, u3, u4, VOL, VOLU, type Uni } from '../luz';
 import { crearFluido, LEEFLU } from '../fluido';
 import { ver, type Acto, type Pieza } from '../acto';
 import teaUrl from '../datos/tea.bin?url';
@@ -51,7 +51,7 @@ export const tea: Acto = {
     const b = await (await fetch(teaUrl)).arrayBuffer(), v = new DataView(b), ns = v.getUint16(0, true), nf = v.getUint16(2, true), d = new Float32Array(ns * nf * 4);
     let o = 4;
     for (let f = 0; f < nf; f++) { for (let i = 0; i < ns; i++) for (let k = 0; k < 3; k++) { d[(f * ns + i) * 4 + k] = v.getInt16(o, true) / 3000; o += 2; } for (let i = 0; i < ns; i++) d[(f * ns + i) * 4 + 3] = v.getUint8(o++) / 255; }
-    { const ce = new THREE.Vector3(-FE * D0, 0, 0); centros = []; for (let f = 0; f < nf; f++) { for (let r = 0; r < 4; r++) { let k = 0, X = 0, Y = 0, Z = 0; for (let i = f * ns; i < (f + 1) * ns; i++) { const x = d[i * 4] - ce.x, y = d[i * 4 + 1] - ce.y, z = d[i * 4 + 2] - ce.z; if (x * x + y * y + z * z < 0.8) { k++; X += x; Y += y; Z += z; } } if (k) { ce.x += X / k; ce.y += Y / k; ce.z += Z / k; } } centros.push(ce.clone()); } }
+    { const ce = new THREE.Vector3(-FE * D0, 0, 0); centros = []; let hr = performance.now(); for (let f = 0; f < nf; f++) { if (performance.now() - hr > 7) { await respiro(); hr = performance.now(); } for (let r = 0; r < 4; r++) { let k = 0, X = 0, Y = 0, Z = 0; for (let i = f * ns; i < (f + 1) * ns; i++) { const x = d[i * 4] - ce.x, y = d[i * 4 + 1] - ce.y, z = d[i * 4 + 2] - ce.z; if (x * x + y * y + z * z < 0.8) { k++; X += x; Y += y; Z += z; } } if (k) { ce.x += X / k; ce.y += Y / k; ce.z += Z / k; } } centros.push(ce.clone()); } }
     const sim = new THREE.DataTexture(d, ns, nf, THREE.RGBAFormat, THREE.FloatType); sim.needsUpdate = true;
     T.uSim.value = sim; T.uNS.value = ns; T.uNF.value = nf;
     const SIMU = `uniform sampler2D uSim; vec4 grano(int i, float s) { float f = clamp(s / 18.0, 0.0, 1.0) * (uNF - 1.0); int k = min(int(f), int(uNF) - 2); f -= float(k); vec4 a = texelFetch(uSim, ivec2(i, max(k - 1, 0)), 0), b = texelFetch(uSim, ivec2(i, k), 0), c = texelFetch(uSim, ivec2(i, k + 1), 0), d = texelFetch(uSim, ivec2(i, min(k + 2, int(uNF) - 1)), 0); return b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a))); }`;

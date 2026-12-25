@@ -99,9 +99,14 @@ export const CAL = { div: 1 };
  * Heavy sheets (fog, rock, foam) at a fraction of the frame's pixels: they are painted first, apart,
  * and laid over what is behind them as one sheet.
  */
+/** The scenes inside a sheet, still cold: whoever builds the act warms them. */
+export const FRIAS: THREE.Scene[] = [];
+/** Let the page draw a frame. */
+export const respiro = () => new Promise<void>((r) => { let ya = false; const f = () => { if (!ya) { ya = true; r(); } }; requestAnimationFrame(f); setTimeout(f, 60); });
 export function medio(e: Escenario, div: number, dentro: THREE.Object3D[]) {
   const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }), esc = new THREE.Scene(), negro = new THREE.Color(0, 0, 0), color = new THREE.Color();
   dentro.forEach((o, i) => { o.renderOrder = i; esc.add(o); });
+  FRIAS.push(esc);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
     uniforms: { t: { value: rt.texture }, uPx: { value: new THREE.Vector2() } }, vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     // (A soft tent: the few pixels never show as squares.)

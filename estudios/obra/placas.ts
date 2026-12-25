@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { dir } from '../ahora/lugar';
-import { ss, u1 } from './luz';
+import { respiro, ss, u1 } from './luz';
 
 /**
  * The plates. Today's map is cut into seven pieces and each one turns whole over the globe. The
@@ -47,17 +47,19 @@ export function moverPlacas(junta: number, abre: number) {
   PL.uYa.value = junta < 1 ? 0 : ss(0.985, 1, abre);
 }
 /** Which plate is each place of today's map, and where there is ground (r), and near it (g). */
-export function cortar(mapa: THREE.Texture) {
+/** (A little in each frame: it is a second of sums.) */
+export async function cortar(mapa: THREE.Texture) {
+  let hr = performance.now(); const pausa = async () => { if (performance.now() - hr > 7) { await respiro(); hr = performance.now(); } };
   const W = 1024, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d', { willReadFrequently: true })!; g.drawImage(mapa.image as HTMLImageElement, 0, 0, W, H);
   const px = g.getImageData(0, 0, W, H).data, ids = new Uint8Array(W * H * 4), l = new Float32Array(W * H), S = SEMS.flatMap((s, i) => s.map((p) => [V(...p), i] as const)), v = new THREE.Vector3();
   const li = (x: number) => (x / 255) ** 2.2, w = 1 / 2;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  for (let y = 0; y < H; y++, await pausa()) for (let x = 0; x < W; x++) {
     const i = y * W + x, r = li(px[i * 4]), b = li(px[i * 4 + 2]), la = 90 - ((y + 0.5) / H) * 180; l[i] = la > 83.6 ? 0 : 1 - ss(0.004, 0.05, b - r) * ss(0.22, 0.10, r);
     if (x % 2 === 0 && y % 2 === 0) { dir(la * RAD, (((x + 0.5) / W) * 360 - 180) * RAD, v); let m = -9, k = 0; for (const [s, j] of S) { const d = s.x * v.x + s.y * v.y + s.z * v.z; if (d > m) { m = d; k = j; } } for (const [a, c] of [[0, 0], [1, 0], [0, 1], [1, 1]]) ids[((y + c) * W + x + a) * 4] = k * 30; }
   }
   // Worn soft: the shelf around the ground.
-  let a = l; for (let p = 0; p < 6; p++) { const b = new Float32Array(W * H), s = p % 2 ? W : 1; for (let i = 0; i < W * H; i++) { let t = 0; for (let k = -4; k <= 4; k++) t += a[(i + k * s + W * H) % (W * H)]; b[i] = t / 9; } a = b; }
+  let a = l; for (let p = 0; p < 6; p++, await pausa()) { const b = new Float32Array(W * H), s = p % 2 ? W : 1; for (let i = 0; i < W * H; i++) { let t = 0; for (let k = -4; k <= 4; k++) t += a[(i + k * s + W * H) % (W * H)]; b[i] = t / 9; } a = b; }
   const d = new Uint8Array(W * H * 4); for (let i = 0; i < W * H; i++) { d[i * 4] = l[i] * 255; d[i * 4 + 1] = a[i] * 255; d[i * 4 + 3] = 255; ids[i * 4 + 3] = 255; }
   const t = (x: Uint8Array, f: THREE.MagnificationTextureFilter) => { const o = new THREE.DataTexture(x, W, H, THREE.RGBAFormat); o.wrapS = THREE.RepeatWrapping; o.minFilter = o.magFilter = f; o.flipY = false; o.needsUpdate = true; return o; };
   void w; PL.uIds.value = t(ids, THREE.NearestFilter); PL.uTie.value = t(d, THREE.LinearFilter);

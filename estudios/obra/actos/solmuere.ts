@@ -3,6 +3,7 @@ import { cargar } from '../../../src/horizontes/mapas';
 import { crearCielo, crearTierra, G } from '../../ahora/tierra';
 import { dir, dondeEstas } from '../../ahora/lugar';
 import { crearAzul, hiloAzul, medio, mix, pista, puntos, ss, SOLV, telon, u1, u3, u4, VOL, VOLU, type Uni } from '../luz';
+import { RAIZ } from '../raiz';
 import { ver, type Acto, type Pieza } from '../acto';
 
 /**
@@ -60,7 +61,7 @@ export const solmuere: Acto = {
   hora: (t) => [3, pista([[0, 8.39], [12, 8.85], [20, 9.05], [28, 9.55], [36, 9.875], [46, 9.89], [62, 9.892]])(t)[0]],
   escena: (t) => (t < 12 ? 'El Sol se apaga' : t < 28 ? 'La Tierra pierde sus océanos' : t < 46 ? 'Gigante roja' : 'Nebulosa planetaria'),
   async crear(c) {
-    const b = `${import.meta.env.BASE_URL}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
+    const b = `${RAIZ}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
     est = puntos(Math.floor(5200 * c.q), `${RUTA}${CIELO} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec3 n; cielo0(id, n, c, s, a); p = uCam + n * 5000.0; a *= uEn; }`, uS, 8);
     sol = telon(`${VOL}${SOLV}${RUTA} vec4 cielo(vec3 d, vec2 uv) { vec4 s = solv(d, uC.xyz, uC.w, 5.8, 0.66 * uSolA, 1.5, uTs * 1.4 + uT * 0.15, vec3(1.0, 0.80, 0.52)); return vec4(s.rgb, s.a * ss(0.0, 0.3, uSolA)); }`, uS);
     // The Earth that dries, and what it loses.
