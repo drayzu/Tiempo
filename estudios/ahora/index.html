@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Tiempo · prueba de «Ahora» y el cierre</title>
+    <link rel="stylesheet" href="../cruce/style.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <canvas id="scene"></canvas>
+    <p id="hito" aria-live="off"></p>
+    <p id="tu"></p>
+    <p id="puente"></p>
+    <div id="voz"><h2></h2><p></p><b id="reloj"></b><small id="hora"></small></div>
+    <nav id="salidas" aria-label="Después de este instante">
+      <a href="../cruce/index.html?t=57"><i>Volver al cruce</i></a>
+      <button type="button" data-k="r"><i>Empezar de nuevo</i></button>
+    </nav>
+    <p id="pista">desliza para que pase el tiempo</p>
+    <p id="teclas"><button type="button" data-k="a">A avanzar solo</button><button type="button" data-k="s">S sonido</button><button type="button" data-k="c">C al cierre</button></p>
+    <p id="carga">encendiendo las ciudades…</p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
