@@ -6,8 +6,10 @@ import { plasma } from './actos/plasma';
 import { niebla } from './actos/niebla';
 import { amanecer } from './actos/amanecer';
 import { cuasar } from './actos/cuasar';
+import { vialactea } from './actos/vialactea';
+import { nube } from './actos/nube';
 
 /** The whole piece, in order. After the crossing, the path you leaned towards; and the end is the same. */
-export const COMUNES: Acto[] = [apertura, antes, inflacion, plasma, niebla, amanecer, cuasar];
+export const COMUNES: Acto[] = [apertura, antes, inflacion, plasma, niebla, amanecer, cuasar, vialactea, nube];
 export const FINALES: Acto[][] = [[], [], [], []];
 export const CIERRE: Acto[] = [];

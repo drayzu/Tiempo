@@ -161,3 +161,15 @@ export const ESTRELLA = /* glsl */ `
     return vec4(col, al);
   }
 `;
+
+/** The Sun, near: grains that boil, darker spots, and a light that thins outwards in loops. Needs VOL. */
+export const SOLV = /* glsl */ `
+  vec4 solv(vec3 d, vec3 ce, float R, float kK, float E, float grano, float t, vec3 tinte) {
+    vec3 o = uCam - ce; float b = dot(o, d), D2 = dot(o, o), h = b * b - D2 + R * R; vec3 base = brasa(kK) * tinte, col = vec3(0.0); float al = 0.0, r = sqrt(max(D2 - b * b, 0.0)), alt = b > 0.0 ? 50.0 : max(r - R, 0.0) / R; vec3 m = normalize(o - d * b);
+    float ra = hebra(m * 0.55 + vec3(0.0, t * 0.004, 0.0) + alt * 0.05), rb = hebra(m * 1.3 + alt * 0.22 - vec3(t * 0.006)); col += base * E * (0.50 * exp(-alt * mix(26.0, 7.0, ra)) * (0.4 + 1.2 * rb) + 0.13 * exp(-alt * 2.2) * (0.5 + ra) + 0.020 / (1.0 + alt * alt));
+    float px = sqrt(D2) / uFocal, bo = clamp(0.5 - (r - R) / max(px * 1.6, 1e-6), 0.0, 1.0);
+    if (bo > 0.0 && b < 0.0) { vec3 p = (o + d * (-b - sqrt(max(h, 0.0)))) / R; float mu = max(dot(p, -d), 0.0); vec3 q = p * grano; vec4 a = vo(q + vec3(0.0, 0.0, t * 0.010)), g = vo(GI * q * 2.6 + 0.10 * a.g + vec3(t * 0.022, 0.0, 0.0)), f = vo(q * 7.0 + 0.10 * g.r + vec3(0.0, t * 0.05, 0.0)); float gr = f.b * 0.55 + g.b * 0.45, he = a.g * 0.6 + g.g * 0.5, man = ss(0.70, 0.80, vo(p * grano * 0.45 + 0.17).r + 0.10 * (g.r - 0.5));
+      float I = (0.20 + 0.95 * gr * gr + 0.75 * he * he) * mix(0.35, 1.0, pow(mu, 0.6)) * (1.0 - 0.72 * man); vec3 s = brasa(kK * (0.70 + 0.42 * I)) * tinte * I * E + base * pow(1.0 - mu, 3.0) * 0.35 * E; col = mix(col, s, bo); al = bo; }
+    return vec4(col, al);
+  }
+`;
