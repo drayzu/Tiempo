@@ -135,7 +135,7 @@ function cuidar(i: number) {
 
 // ---- The plate.
 const plate = $<HTMLCanvasElement>('#placa'), g = plate.getContext('2d')!;
-const intro = $('#intro'), leer = $('#leer'), salidas = $('#salidas'), spacer = $('#spacer');
+const intro = $('#intro'), leer = $('#leer'), spacer = $('#spacer');
 const bot = [...document.querySelectorAll<HTMLButtonElement>('#cruce button')];
 function lecturaDe([r, v]: Hora, temple?: number): Lectura {
   let lt = v, logYears = 0, logT: number, logSize: number;
@@ -193,9 +193,10 @@ function placa(i: number, t: number, luz: Luz, ahora: number) {
   conoD.ticks.forEach((x, j) => { if (x.beat <= t + 1e-6) aqui = j; });
   cono(g, u, W, H, conoD, t, inkT, sobre, aqui, cromo * k);
   if (conPlaca && cromo > 0.1) ficha(g, u, conoD.ticks[aqui].certeza, (FICHAS[eraDe[aqui]] ?? [eraDe[aqui]]).map(tx), inkT, cromo);
-  if (tit[0] < 0.02 || tit[1] > 0.98) if (hud(g, u, H, l, named, inkT, ahora, 1, luz.sombra ?? 0)) { clearTimeout(hablar); hablar = window.setTimeout(() => (leer.textContent = named ? `${named.name}. ${named.fact}` : ''), 400); }
+  // (On a phone the words make room for the last card.)
+  if (tit[0] < 0.02 || tit[1] > 0.98) if (hud(g, u, H, l, named, inkT, ahora, W < H ? 1 - (marco?.final ?? 0) : 1, luz.sombra ?? 0)) { clearTimeout(hablar); hablar = window.setTimeout(() => (leer.textContent = named ? `${named.name}. ${named.fact}` : ''), 400); }
   ruler.style.pointerEvents = cromo * k > 0.5 ? '' : 'none';
-  marco?.update({ p: t / total, playing: est.marcha, cromo, inicio: 1 - ss(0.2, 1.6, t), fin: 0 });
+  marco?.update({ p: t / total, playing: est.marcha, cromo, inicio: 1 - ss(0.2, 1.6, t), fin: acto.id === 'cierre' && !est.vuelve && T > acto.dura - 2.2 ? 1 : 0 });
   // The four names, at the fork.
   bot.forEach((o, j) => {
     const x = PUNTAS[j], a = acto.id === 'cruce' ? x.a : 0;
@@ -203,8 +204,6 @@ function placa(i: number, t: number, luz: Luz, ahora: number) {
     if (a > 0) o.style.transform = `translate(${x.bx.toFixed(1)}px, ${x.by.toFixed(1)}px) translate(-50%, -50%) scale(${x.k.toFixed(3)})`;
     o.classList.toggle('visto', est.visto[j] > 0);
   });
-  const sal = acto.id === 'cierre' && !est.vuelve ? ss(acto.dura - 3.5, acto.dura - 1.5, T) : 0;
-  salidas.style.opacity = String(sal); salidas.toggleAttribute('inert', sal < 0.6);
 }
 const ruler = $('#ruler');
 
@@ -266,6 +265,12 @@ async function empezar() {
 
   marco = crearMarco({ obra: 'tiempo', lang, acciones: { play: () => (est.marcha = !est.marcha), lamina: () => (conPlaca = !conPlaca), sonido: () => sonido.toggle(), idioma: switchLang } });
   marco.lamina(conPlaca);
+  // At the end, the series' card; and here time can also run back: to the fork, or to the beginning.
+  const otros = $('.marco-fin .marco-otros'), alCruce = document.createElement('button');
+  alCruce.type = 'button'; alCruce.textContent = `⑂ ${tx('Volver al cruce')}`;
+  otros.prepend(alCruce);
+  alCruce.addEventListener('click', () => volver(inicioDe('cruce') + CRUCE + 2));
+  otros.querySelector('[data-ir="inicio"]')!.addEventListener('click', (ev) => { ev.stopPropagation(); volver(0); });
   history.scrollRestoration = 'manual';
   alto(); ir(est.t);
   requestAnimationFrame(() => ir(est.t));
@@ -273,7 +278,7 @@ async function empezar() {
   addEventListener('resize', () => { alto(); scrollTo(0, meta * PX); });
   addEventListener('scroll', () => { if (!est.vuelve && Math.abs(scrollY / PX - meta) > 0.01) meta = clamp(scrollY / PX, 0, total); }, { passive: true });
   addEventListener('wheel', () => (est.marcha = false), { passive: true });
-  addEventListener('touchstart', (ev) => { if (!(ev.target as Element | null)?.closest?.('.marco-barra, .marco-fin, .marco-mapa, #cruce, #salidas')) est.marcha = false; }, { passive: true });
+  addEventListener('touchstart', (ev) => { if (!(ev.target as Element | null)?.closest?.('.marco-barra, .marco-fin, .marco-mapa, #cruce')) est.marcha = false; }, { passive: true });
 
   // ---- The fork: leaning towards an end is choosing it.
   let vueltaDe = 0, vueltaT = 0, vueltaA = 0;
@@ -282,7 +287,6 @@ async function empezar() {
   const volver = (a: number) => { if (est.vuelve) return; est.visto[Math.max(0, est.b)] = 1; try { localStorage.setItem('tiempo.visto', JSON.stringify(est.visto)); } catch { /* it is only for this visit */ } est.vuelve = true; est.marcha = false; vueltaDe = est.t; vueltaT = 0; vueltaA = a; };
   try { const v = JSON.parse(localStorage.getItem('tiempo.visto') ?? 'null') as number[] | null; if (v?.length === 4) est.visto = v; } catch { /* nothing seen yet */ }
   bot.forEach((o, i) => { o.addEventListener('click', () => elegir(i, true)); o.addEventListener('focus', () => enCruce() && elegir(i)); });
-  salidas.querySelectorAll('button').forEach((o) => o.addEventListener('click', () => volver(o.dataset.ir === 'inicio' ? 0 : inicioDe('cruce') + CRUCE + 2)));
   addEventListener('keydown', (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(ev.key)) est.marcha = false;

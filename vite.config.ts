@@ -44,7 +44,6 @@ export default defineConfig({
         main: 'index.html',
         laboratorio: 'prototypes/index.html',
         estudio: 'prototypes/estudio.html',
-        obra: 'estudios/obra/index.html',
       },
     },
   },

@@ -16,35 +16,20 @@
     <canvas id="scene"></canvas>
     <canvas id="placa" aria-hidden="true"></canvas>
     <div id="spacer"></div>
-
     <section id="intro">
       <p class="kicker">Horizontes · 02</p>
       <h1>Tiempo</h1>
       <p class="lede" data-i18n>De antes del Big Bang a la última luz.</p>
     </section>
-    <!-- The brand, the buttons, the cue, the closing card and the map: the series' frame (src/marco/). -->
-
     <nav id="ruler" aria-label="Eras" data-i18n-label></nav>
     <p id="leer" class="sr-only" aria-live="polite"></p>
-
-    <section id="finales" aria-label="¿Cómo termina?" data-i18n-label>
-      <p class="fin-k" data-i18n>Desde aquí, nadie está seguro</p>
-      <p class="fin-t" data-i18n>¿Cómo termina?</p>
-      <div class="fin-b">
-        <button data-final="frio"><span data-i18n>Frío</span><small data-i18n>lo más probable</small></button>
-        <button data-final="desgarro"><span data-i18n>Gran Desgarro</span><small data-i18n>si la energía oscura crece</small></button>
-        <button data-final="colapso"><span data-i18n>Gran Colapso</span><small data-i18n>si se debilita</small></button>
-        <button data-final="vacio"><span data-i18n>Vacío que decae</span><small data-i18n>si nuestro vacío no es estable</small></button>
-      </div>
-    </section>
-
-    <a id="enlace" class="enlace" target="_blank" rel="noopener"></a>
-
-    <section id="outro">
-      <p class="outro-k" data-i18n>Y todo vuelve a empezar</p>
-      <p class="outro-t" data-i18n>Un universo frío y vacío, sin nada que mida el tiempo, se parece a un comienzo.</p>
-    </section>
-
-    <script type="module" src="/src/main.ts"></script>
+    <div id="cruce" aria-label="¿Cómo termina?" data-i18n-label>
+      <button type="button"><i data-i18n>Frío</i><small data-i18n>lo más probable</small></button>
+      <button type="button"><i data-i18n>Gran Desgarro</i><small data-i18n>si la energía oscura crece</small></button>
+      <button type="button"><i data-i18n>Gran Colapso</i><small data-i18n>si se debilita</small></button>
+      <button type="button"><i data-i18n>Vacío que decae</i><small data-i18n>si nuestro vacío no es estable</small></button>
+    </div>
+    <p id="carga">…</p>
+    <script type="module" src="./estudios/obra/main.ts"></script>
   </body>
 </html>
