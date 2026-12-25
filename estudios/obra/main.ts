@@ -210,8 +210,10 @@ function pinta(t: number, amb: number, ahora = performance.now()) {
   e.bloom.strength = luz.bloom ?? 0.4; e.bloom.radius = luz.radio ?? 0.7; e.bloom.threshold = luz.umbral ?? 0.16;
   e.acabado.uniforms.uVignette.value = luz.vineta ?? 0.4;
   e.render(amb);
+  revelado = luz;
   placa(i, t, luz, ahora);
 }
+let revelado: Luz = {};
 
 /** A slower machine: fewer lights, each a little brighter; then fewer pixels. */
 function calidad(n: number) {
@@ -337,7 +339,7 @@ async function hoja(ruta: string, id: string, lista: number[], cols = 4, tw = 60
     pinta(inicioDe(id) + t, 24 + t, 1e9 + i * 5000);
     const x = (i % cols) * tw, y = Math.floor(i / cols) * th;
     k.drawImage(canvas, x, y, tw, th);
-    if (params.has('hud')) { placa(donde(inicioDe(id) + t), inicioDe(id) + t, {}, 1e9 + i * 5000 + 3000); k.drawImage(plate, x, y, tw, th); }
+    if (params.has('hud')) { placa(donde(inicioDe(id) + t), inicioDe(id) + t, revelado, 1e9 + i * 5000 + 3000); k.drawImage(plate, x, y, tw, th); }
     k.fillStyle = '#ece7db'; k.font = '14px monospace';
     k.fillText(t.toFixed(1), x + 8, y + 18);
   }

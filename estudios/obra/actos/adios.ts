@@ -39,7 +39,7 @@ export const adios: Acto = {
     const k = ss(0, 11, t), u = ss(17, 27, t), lj = ss(28, 36, t);
     // Beside it, and then before it, looking back along all it has been.
     p.copy(LADO).lerp(CERCA, 1 - (1 - k) ** 1.6); p.x += 0.10 * Math.sin(t * 0.21) * k; p.y += 0.04 * Math.sin(t * 0.33) * k; p.addScaledVector(CERCA, 0.55 * u + 0.3 * lj); q.copy(MIRA).lerp(VE, k);
-    c.camara(p.add(h), q.add(h), mix(50, 46, k), 0.10 * Math.sin(t * 0.13) * k, undefined, 1.2);
+    c.camara(p.add(h), q.add(h), mix(50, 46, k), 0.10 * Math.sin(t * 0.13) * k, undefined, 2.1);
     A.uQt.value = t; A.uQl.value = mix(7, 11, k); A.uR.value = mix(0.0525, 0.115, k); A.uG.value = mix(0.84, 0.62, k); A.uA.value = mix(0.62, 0.8, k);
     A.uC.value = 1 - 0.94 * ss(3, 9.5, t);
     SE_VAN.forEach((x, i) => { const y = 1.25 - 1.27 * ss(x - 0.2, x + 3.0, t) ** 0.8; A.uX.value.setComponent(i, y); });

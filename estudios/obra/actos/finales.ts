@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { crearFinales, F } from '../../cruce/finales';
 import { camino } from '../camino';
 import { rotulo } from '../hitos';
-import { clamp, crearAzul, hiloAzul, mix, pista, puntos, SEM, SEMILLA, ss, telon, u1, u4, U, VOL, VOLU, type Uni } from '../luz';
+import { clamp, crearAzul, hiloAzul, mix, pista, puntos, SEM, SEMILLA, ss, telon, u1, u4, U, VOL, VOLU, type Uni, medio, type Medio } from '../luz';
 import type { Acto, Hora, Pieza, Voz } from '../acto';
 import { boca } from './cruce';
 
@@ -24,7 +24,7 @@ const a = new THREE.Vector3(), mira = new THREE.Vector3(), p = new THREE.Vector3
 
 function final(P: Plan): Acto {
   const T_ = pista(P.T), { b } = P, H = hiloAzul(), HT = hiloAzul(), X = { uQuA: u1(), uSemA: u1(), uCie: u4() };
-  let fi: ReturnType<typeof crearFinales>, via: ReturnType<typeof camino>, azul: Pieza, tinta: Pieza, queda: Pieza, sem: ReturnType<typeof telon>, todas: Pieza[] = [];
+  let fi: ReturnType<typeof crearFinales>, via: ReturnType<typeof camino>, azul: Pieza, tinta: Pieza, queda: Pieza, sem: ReturnType<typeof telon>, mFue: Medio, mRed: Medio, todas: Pieza[] = [];
   return {
     id: P.id, dura: P.dura, voces: P.voces, eras: P.eras, hora: P.hora, temple: P.temple, escena: P.escena,
     crear(c) {
@@ -37,7 +37,9 @@ function final(P: Plan): Acto {
       // Of the whole galaxy, one is left.
       queda = { ...puntos(4, 'uniform float uQuA; void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { p = vec3(0.0); float z = length(uCam); c = id == 0 ? vec3(1.0, 0.95, 0.88) : vec3(1.0, 0.70, 0.40); s = z * (id == 0 ? 0.006 : id == 1 ? 0.020 : id == 2 ? 0.07 : 0.20); a = uQuA * (id == 0 ? 6.0 : id == 1 ? 1.0 : id == 2 ? 0.12 : 0.02); }', X as unknown as Uni, 260), fija: true };
       const tel = (x: { mesh: THREE.Mesh; mirar(k: THREE.PerspectiveCamera): void }): Pieza => ({ mesh: x.mesh, mirar: (y) => x.mirar(y) });
-      todas = [tel(fi.fuego), tel(sem), tel(fi.red), { mesh: fi.campo, soltar: via.soltar }, fi.estrellas, fi.estelas, tel(fi.burbuja), tel(fi.ultima), fi.lazos, { ...fi.quarks, fija: true }, azul, tinta, queda];
+      // (The fire and the net are dear: they are drawn with fewer pixels.)
+      mFue = medio(c.e, c.movil ? 2.2 : 1.8, [fi.fuego.mesh, sem.mesh]); mRed = medio(c.e, c.movil ? 1.7 : 1.45, [fi.red.mesh]);
+      todas = [{ mesh: mFue.mesh, antes: mFue.antes, soltar: mFue.soltar, mirar: (y) => { fi.fuego.mirar(y); sem.mirar(y); } }, { mesh: mRed.mesh, antes: mRed.antes, soltar: mRed.soltar, mirar: (y) => fi.red.mirar(y) }, { mesh: fi.campo, soltar: via.soltar }, fi.estrellas, fi.estelas, tel(fi.burbuja), tel(fi.ultima), fi.lazos, { ...fi.quarks, fija: true }, azul, tinta, queda];
       return todas;
     },
     cuadro(sg, amb, c) {
@@ -45,7 +47,7 @@ function final(P: Plan): Acto {
       F.uFin.value = b; F.uTau.value = T; F.uFA.value = P.boca ? ss(-0.4, 2, t) : 1;
       U.uEsf.value.set(BURB.x, BURB.y, BURB.z, b === 3 ? radio(T) : 0);
       for (const o of [fi.estrellas.pts, fi.estelas.mesh, fi.campo]) vis(o, !P.solo);
-      vis(fi.ultima.mesh, b === 0 && T > 15); vis(fi.red.mesh, b === 1 && T > 7.5 && T < 27); vis(fi.quarks.pts, b === 1 && T > 18); vis(fi.lazos.mesh, b === 1 && T > 18); vis(fi.fuego.mesh, b === 2 && T > 2); vis(fi.burbuja.mesh, b === 3 && T > 3.5); vis(sem.mesh, false);
+      vis(fi.ultima.mesh, b === 0 && T > 15); vis(mRed.mesh, b === 1 && T > 7.5 && T < 27); vis(fi.quarks.pts, b === 1 && T > 18); vis(fi.lazos.mesh, b === 1 && T > 18); vis(mFue.mesh, b === 2 && T > 2); vis(fi.burbuja.mesh, b === 3 && T > 3.5); vis(sem.mesh, false);
       fi.fuego.u.uFocoF.value.w = fi.red.u.uFocoR.value.w = 0; fi.ultima.u.uTapa.value = 1;
       let expo = 1.12, fov = 52, gi = 0.02 * Math.sin(amb * 0.17) * (1 - ss(P.dura - 4, P.dura - 0.5, sg)), blanco = 0, az = P.solo ? 0 : 1, largo = 6;
       const [x, y, z] = OJOS[b](T); a.set(x, y, z); if (asp < 1 && b !== 1) a.multiplyScalar(mix(1.2, 1, ss(12, 24, T)));
@@ -91,7 +93,7 @@ function final(P: Plan): Acto {
       if (P.solo) { p.set(0, 0, 0); az = 1 - ss(0.8, 3.4, sg); }
       c.azul(p, az * (1 - cl), 0.8); vis(azul.mesh!, H.uHiA.value > 0.003); vis(tinta.mesh!, HT.uHiA.value > 0.003);
       // (A white sky has no dark corners.)
-      return { expo, bloom: 0.5, radio: 0.72, umbral: 0.16, vineta: 0.42 * (1 - clamp(Math.max(claro * 1.6, b === 2 ? ss(16, 24, T) * 0.9 : 0))), sombra: b === 2 ? ss(6, 12, T) * (1 - ss(22.4, 23.6, T)) : 0.2, tinta: b === 2 ? ss(22.6, 24.2, T) * (1 - ss(29.8, 30.4, T)) : 0 };
+      return { expo, bloom: 0.5, radio: 0.72, umbral: 0.16, vineta: 0.42 * (1 - clamp(Math.max(claro * 1.6, b === 2 ? ss(16, 24, T) * 0.9 : 0))), sombra: b === 2 ? ss(6, 12, T) * (1 - ss(21.4, 22.6, T)) : 0.2, tinta: b === 2 ? ss(21.6, 22.6, T) * (1 - ss(29.8, 30.4, T)) : 0 };
     },
     placa(g, u, t, c, ti) { if (P.nota) { const k = ss(P.nota[0], P.nota[0] + 1.5, t) * (1 - ss(P.nota[1] - 1.5, P.nota[1], t)); if (k > 0.01) rotulo(g, u, g.canvas.width / 2, g.canvas.height * (P.nota[3] ?? 0.1), P.nota[2], P.nota[3] ? 13 : 9.5, ti, 0.8 * k, false); } },
   };

@@ -114,6 +114,6 @@ export const rota: Acto = {
     let vi = ss(0.4, 2, t); if (t > 9 && t < 19) { q.copy(h).sub(p); const l = q.length(); q.divideScalar(l); const o = L.copy(p).sub(e), b = -o.dot(q); if (b > 0 && b < l && Math.sqrt(Math.max(o.lengthSq() - b * b, 0)) < 0.995) vi = 0; }
     c.azul(h, vi, mix(0.7, 0.85, k));
     ver(todas, [t < 4 && queda, t < 24 && est, S.uSt.value > 0.002 && todas[1], S.uSi.value > 0.002 && cint, S.uSi.value > 0.002 && lazos, S.uSi.value > 0.002 && mundos, t > 7 && todas[5], t > ROMPE && polvo, t > ROMPE && t < 29.5 && agua, H.uHiA.value > 0.003 && azul]);
-    return { expo: 1.12, bloom: mix(0.44, 0.34, k), radio: 0.7, umbral: mix(0.14, 0.4, k), vineta: 0.4, sombra: 0.3 };
+    return { expo: 1.12, bloom: mix(0.44, 0.34, k), radio: 0.7, umbral: mix(0.14, 0.4, k), vineta: 0.4, sombra: 0.3 + 0.4 * ss(16.8, 18.2, t) * (1 - ss(24, 26, t)) };
   },
 };

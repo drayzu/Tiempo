@@ -79,7 +79,7 @@ export const vialactea: Acto = {
     const cie = ss(50, 56, t) * (1 - ss(60.5, 63.5, t)), k = VIA(t), D = Math.exp(k[0]); q.copy(C).multiplyScalar(1 - k[3]); d.set(Math.cos(k[2]) * Math.cos(k[1]), Math.sin(k[1]), Math.sin(k[2]) * Math.cos(k[1])); p.copy(q).addScaledVector(d, D);
     if (cie > 0) { // (Ours below, to a side; the sky, for the rest.)
       w.set(-d.z, 0, d.x).normalize(); q.addScaledVector(w, 2300 * cie).y += 2600 * cie; }
-    c.camara(p, q, k[4], k[5] + 0.03 * Math.sin(t * 0.17));
+    c.camara(p, q, k[4], k[5] + 0.03 * Math.sin(t * 0.17), undefined, mix(1.45, 2.1, ss(23, 26, t) * (1 - ss(33, 35, t))));
     c.e.camera.matrixWorld.extractBasis(G.uE1.value, G.uE2.value, w);
     G.uArma.value = mix(0.42, 1, ss(0, 19, t)); G.uGa.value = (0.55 + 0.20 * ss(3, 14, t)) * (1 - 0.86 * ss(20.5, 25, t) * (1 - ss(37.5, 42, t))) * (1 - 0.4 * ss(56, 60, t)); G.uNata.value = 0.9 * ss(-4, 3, t) * (1 - ss(19.5, 23, t) * (1 - ss(40, 45, t)));
     G.uCint.value = 0.75 * ss(0, 3.4, t) * (1 - 0.55 * ss(14, 22, t)) * (1 - ss(21, 24, t)) + 0.18 * ss(44, 49, t); G.uOrb.value = 0.55 * ss(3, 10, t) * (1 - ss(20, 23.5, t)) + 0.3 * ss(43, 47, t) * (1 - 0.5 * ss(54, 58, t));
