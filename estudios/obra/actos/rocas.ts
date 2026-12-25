@@ -82,7 +82,7 @@ export const rocas: Acto = {
     R.uCal.value = t < 9 ? ss(-0.05, 0.1, s) * Math.exp(-Math.max(s, 0) * 0.5) : ss(-0.05, 0.15, z) * (0.35 + 0.65 * Math.exp(-Math.max(z, 0) * 0.35));
     R.uRoja.value = ss(19, 26, t); R.uRoD.value.set(-0.62, 0.16, -1).normalize();
     q.copy(p).add(n.set(0.10 + 0.16 * Math.sin(t * 0.21), -0.03 + 0.05 * Math.sin(t * 0.3), -1)); if (t > 6) { n.copy(w).sub(p).normalize().add(p); q.lerp(n, 0.55 * ss(8, 13, t) * (1 - 0.4 * ss(20, 26, t))); }
-    if (t > 20) { n.copy(p).add(R.uRoD.value); q.sub(p).normalize().add(p).lerp(n, 0.9 * ss(20.5, 26, t)); }
+    if (t > 20) { n.copy(p).add(R.uRoD.value); q.sub(p).normalize().add(p).lerp(n, ss(20.5, 25.9, t)); }
     c.camara(p, q, 52, 0.05 * Math.sin(t * 0.19), undefined, 1.35);
     const de = p.distanceTo(h), pre = ss(ENTRA - 0.5, ENTRA + 1, t);
     // (Already in the ice: its trail is that of the rock.)

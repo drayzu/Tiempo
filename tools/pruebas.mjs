@@ -1,6 +1,6 @@
 // The tests of the piece, without a window: headless Chrome (with the GPU) against the dev server (5191).
 //   node tools/pruebas.mjs barrido:1/6   (1: every act and every ending, forwards and back: console, shaders, black, still, and the same frame both ways)
-//   node tools/pruebas.mjs costuras      (2: from one act to the next nothing jumps)
+//   node tools/pruebas.mjs costuras:1/2  (2: from one act to the next nothing jumps)
 //   node tools/pruebas.mjs scroll        (3: the scroll, ?p, the fork, the way back)
 //   node tools/pruebas.mjs ritmo:1/2     (4: what a frame costs; with nothing else running, or the times mean nothing)
 // Exit code 1 if any fails.
@@ -33,7 +33,8 @@ if (parte === 'barrido') {
 }
 if (parte === 'costuras') {
   let k = 0, peor = [0, ''];
-  for (const f of FIN) {
+  for (const [q, f] of FIN.entries()) {
+    if (q % de !== n - 1) continue;
     const v = await abre(f), i0 = f === 'frio' ? 1 : v.findIndex((x) => x[0] === 'cruce') + 1;
     for (let i = i0; i < v.length; i++) {
       const [id, d] = v[i], r = await c.evaluar(`(async () => { await prueba.foto('${v[i - 1][0]}'); await prueba.foto('${id}'); const a = mira(${d} - 0.04), b = mira(${d} + 0.04), a0 = mira(${d} - 0.12), b1 = mira(${d} + 0.12); return [dif(a, b), Math.max(dif(a0, a), dif(b, b1))]; })()`);

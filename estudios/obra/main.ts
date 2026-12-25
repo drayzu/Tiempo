@@ -57,7 +57,7 @@ const L2 = { uAzul: { value: new THREE.Vector4() }, uVerde: { value: new THREE.V
 const luces = puntos(6, `uniform vec4 uAzul, uVerde; uniform vec2 uTamL; void forma(int id, out vec3 p, out vec3 c, out float s, out float a) {
   bool az = id < 3; int i = id % 3; vec4 q = az ? uAzul : uVerde; p = q.xyz; float z = distance(uCam, p), r = 0.5 + 0.5 * sin(uT * 1.25), k = az ? uTamL.x : uTamL.y;
   c = az ? (i == 0 ? vec3(0.72, 0.86, 1.0) : vec3(0.30, 0.56, 1.0)) : (i == 0 ? vec3(0.78, 1.0, 0.92) : vec3(0.16, 0.92, 0.68)); s = z * k * (i == 0 ? 0.0060 : i == 1 ? 0.017 + (az ? 0.0 : 0.004 * r) : 0.070 + (az ? 0.0 : 0.012 * r)); a = q.w * (i == 0 ? 3.0 : i == 1 ? 0.8 : 0.07 + (az ? 0.0 : 0.03 * r)); }`, L2 as unknown as Uni, 260);
-const velo = telon(`${VOL} uniform vec3 uVelo, uPolvo; uniform float uTapa; vec4 cielo(vec3 d, vec2 uv) { if (uTapa < 0.002) return vec4(uVelo, 0.0); vec3 x = vec3(uv * vec2(0.42, 0.24), uT * 0.05); float n = vo(x).r * 0.65 + vo(x * 2.3 + 0.4).r * 0.35, k = clamp(uTapa * (1.0 + 1.4 * (n - 0.5) * (1.0 - uTapa)), 0.0, 1.0); return vec4(uVelo * (1.0 - k) + uPolvo * (0.45 + 1.1 * n) * k, k); }`, { uVelo: { value: new THREE.Vector3() }, uPolvo: { value: new THREE.Vector3() }, uTapa: { value: 0 }, ...VOLU });
+const velo = telon(`${VOL} uniform vec3 uVelo, uPolvo; uniform float uTapa; vec4 cielo(vec3 d, vec2 uv) { vec3 x = vec3(uv * vec2(0.42, 0.24), uT * 0.05); float n = 0.5, k = 0.0; if (uTapa >= 0.002) { n = vo(x).r * 0.65 + vo(x * 2.3 + 0.4).r * 0.35; k = clamp(uTapa * (1.0 + 1.4 * (n - 0.5) * (1.0 - uTapa)), 0.0, 1.0); } return vec4(uVelo * (1.0 - k) + uPolvo * (0.45 + 1.1 * n) * k, k); }`, { uVelo: { value: new THREE.Vector3() }, uPolvo: { value: new THREE.Vector3() }, uTapa: { value: 0 }, ...VOLU });
 luces.pts.renderOrder = 900; velo.mesh.renderOrder = 901;
 e.scene.add(luces.pts, velo.mesh);
 
@@ -207,15 +207,30 @@ function placa(i: number, t: number, luz: Luz, ahora: number) {
 }
 const ruler = $('#ruler');
 
-function pinta(t: number, amb: number, ahora = performance.now()) {
-  const i = donde(t), { acto, desde } = viaje[i], h = hechos.get(acto.id);
+/**
+ * Where one act hands over to the next with the same thing in the same place (a galaxy, a planet) but
+ * drawn by other hands, the last frame of the first melts into the second: nothing changes at once.
+ */
+const FUNDE = new Set(['vialactea', 'tea', 'solmuere', 'amanecer']), DFUNDE = 0.9;
+const resto = { tex: null as THREE.FramebufferTexture | null, de: '' };
+const sabana = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: { uTex: { value: null as THREE.Texture | null }, uK: { value: 0 } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: 'uniform sampler2D uTex; uniform float uK; varying vec2 v; void main() { gl_FragColor = vec4(texture2D(uTex, v).rgb, uK); }',
+}));
+sabana.frustumCulled = false;
+const escSabana = new THREE.Scene().add(sabana), camSabana = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tamano = new THREE.Vector2();
+
+/** The frame of act `i` at its second T. */
+function dibuja(i: number, T: number, amb: number): Luz {
+  const { acto } = viaje[i], h = hechos.get(acto.id);
   c.asp = e.camera.aspect;
   U.uT.value = amb; U.uEsf.value.set(0, 0, 0, 0);
   c.velo(0, 0, 0); L2.uAzul.value.w = 0; L2.uVerde.value.w = 0;
   for (const [id, x] of hechos) if (id !== acto.id) for (const p of x.piezas) objeto(p).visible = false;
   let luz: Luz = {};
   if (h?.listo) {
-    luz = acto.cuadro(t - desde, amb, c);
+    luz = acto.cuadro(T, amb, c);
     for (const p of h.piezas) if (objeto(p).visible) { p.mirar?.(e.camera); p.antes?.(); }
     // (sheets inside a half-size sheet are turned by it)
   }
@@ -223,13 +238,33 @@ function pinta(t: number, amb: number, ahora = performance.now()) {
   luces.pts.visible = L2.uAzul.value.w > 0.002 || L2.uVerde.value.w > 0.002;
   const v = velo.u.uVelo.value;
   // (Into the dust with one act, out of it with the next.)
-  const T = t - desde, sale = acto.polvo, entra = viaje[i - 1]?.acto.polvo, kS = sale ? ss(acto.dura - sale[3], acto.dura - 0.05, T) : 0, kE = entra ? 1 - ss(0.05, entra[4], T) : 0, po = kE > 0 ? entra! : sale;
+  const sale = acto.polvo, entra = viaje[i - 1]?.acto.polvo, kS = sale ? ss(acto.dura - sale[3], acto.dura - 0.05, T) : 0, kE = entra ? 1 - ss(0.05, entra[4], T) : 0, po = kE > 0 ? entra! : sale;
   velo.u.uTapa.value = Math.max(kS, kE); if (po) velo.u.uPolvo.value.set(po[0], po[1], po[2]);
   velo.mesh.visible = v.x + v.y + v.z + velo.u.uTapa.value > 0.002;
   e.renderer.toneMappingExposure = luz.expo ?? 1.1;
   e.bloom.strength = luz.bloom ?? 0.4; e.bloom.radius = luz.radio ?? 0.7; e.bloom.threshold = luz.umbral ?? 0.16;
   e.acabado.uniforms.uVignette.value = luz.vineta ?? 0.4;
   e.render(amb);
+  return luz;
+}
+
+function pinta(t: number, amb: number, ahora = performance.now()) {
+  const i = donde(t), { acto, desde } = viaje[i], T = t - desde, antes = viaje[i - 1]?.acto;
+  const funde = !!antes && T < DFUNDE && FUNDE.has(acto.id) && !!hechos.get(antes.id)?.listo && !!hechos.get(acto.id)?.listo;
+  if (funde) {
+    e.renderer.getDrawingBufferSize(tamano);
+    const de = `${antes.id} ${tamano.x}x${tamano.y}`;
+    if (resto.de !== de) {
+      dibuja(i - 1, antes.dura - 0.001, amb);
+      resto.tex?.dispose(); resto.tex = new THREE.FramebufferTexture(tamano.x, tamano.y);
+      e.renderer.copyFramebufferToTexture(resto.tex); resto.de = de;
+    }
+  } else if (resto.de && (T > DFUNDE * 2 || !FUNDE.has(acto.id))) { resto.tex?.dispose(); resto.tex = null; resto.de = ''; }
+  const luz = dibuja(i, T, amb);
+  if (funde) {
+    sabana.material.uniforms.uTex.value = resto.tex; sabana.material.uniforms.uK.value = 1 - ss(0, DFUNDE, T);
+    const limpia = e.renderer.autoClear; e.renderer.autoClear = false; e.renderer.render(escSabana, camSabana); e.renderer.autoClear = limpia;
+  }
   revelado = luz;
   placa(i, t, luz, ahora);
 }

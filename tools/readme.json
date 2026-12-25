@@ -1,0 +1,10 @@
+[
+  { "nombre": "cross", "acto": "cruce", "de": 52.5, "a": 72 },
+  { "nombre": "quarks", "acto": "plasma", "de": 53, "a": 72 },
+  { "nombre": "light", "acto": "niebla", "de": 47, "a": 71 },
+  { "nombre": "quasar", "acto": "cuasar", "de": 18, "a": 40 },
+  { "nombre": "moon", "acto": "tea", "de": 14, "a": 44 },
+  { "nombre": "now", "acto": "ahora", "de": 22, "a": 44 },
+  { "nombre": "sun", "acto": "solmuere", "de": 33.4, "a": 45.6 },
+  { "nombre": "last", "acto": "ultimaluz", "de": 4, "a": 18.3 }
+]

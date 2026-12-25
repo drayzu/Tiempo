@@ -29,7 +29,7 @@ export async function abrir({ port = 9349, w = 1600, h = 900 } = {}) {
       await sleep(espera);
       // The page's API (with ?debug) is there once its script has built every act.
       for (let i = 0; ruta.includes('debug') && i < 120; i++) {
-        const m = await c.send('Runtime.evaluate', { expression: "typeof viaje !== 'undefined' || typeof prueba !== "undefined"", returnByValue: true });
+        const m = await c.send('Runtime.evaluate', { expression: "typeof viaje !== 'undefined' || typeof prueba !== 'undefined'", returnByValue: true });
         if (m.result?.result?.value) break;
         await sleep(250);
       }

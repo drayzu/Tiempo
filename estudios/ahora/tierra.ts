@@ -85,7 +85,7 @@ export function crearTierra(mapa: THREE.Texture, nubes: THREE.Texture) {
       return vec2(a / (2.0 * PI) + 0.5, 0.5 + b / PI);
     }
     float hoja(float la, float lo, float cla, float clo, float r) { vec3 a = dirLL(la, lo), b = dirLL(radians(cla), radians(clo)); return radians(r) - acos(clamp(dot(a, b), -1.0, 1.0)); }
-    vec4 cielo(vec3 d, vec2 uv) {
+    vec4 cielo(vec3 d, vec2 uv) { float al = 0.0;
       vec3 col = astros(d) * uCA; float b = dot(uCam, d), c = dot(uCam, uCam) - 1.0, h = b * b - c, R = length(uCam);
       // The air, a thin blue line where it is day.
       if (b < 0.0) {
@@ -112,10 +112,10 @@ export function crearTierra(mapa: THREE.Texture, nubes: THREE.Texture) {
           float tarde = l * (1.0 - l) * 4.0 * (1.0 - rap); s *= mix(vec3(1.0), vec3(1.35, 0.86, 0.62), 0.5 * tarde);
           s += vec3(1.0, 0.86, 0.66) * agua * (1.0 - nu) * (1.0 - ic) * pow(max(dot(reflect(d, n), uSolD), 0.0), 60.0) * 0.9 * (1.0 - ss(0.0, 0.3, uW));
           s = mix(s, vec3(0.22, 0.46, 1.0) * l * 0.62, 0.10 + 0.72 * pow(1.0 - mu, 3.2));
-          col = mix(col, s * uTA, borde); return vec4(col, borde);
+          col = mix(col, s * uTA, borde); al = borde;
         }
       }
-      return vec4(col, 0.0);
+      return vec4(col, al);
     }`, { uMapa: { value: mapa }, uNubes: { value: nubes }, ...(G as U3) });
 }
 
