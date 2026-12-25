@@ -1,5 +1,5 @@
 // Runs JavaScript in the study, in a headless Chrome with the GPU, and prints what it returns.
-// FOTO=out.jpg saves the page as it is afterwards; GPU=baja asks for the weak graphics card.
+// PAGINA=index.html opens another page of the project (the piece itself, with ?debug). FOTO=out.jpg saves the page as it is afterwards; GPU=baja asks for the weak graphics card.
 //   node tools/cruce.mjs "<query>" "<js>" [width height [mobile]]      (the dev server must be on 5191)
 import { spawn } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -25,8 +25,8 @@ const send = (method, params = {}) => new Promise((r) => { const i = ++id; pend.
 await send('Runtime.enable'); await send('Page.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: +ancho, height: +alto, deviceScaleFactor: movil ? 2 : 1, mobile: !!movil });
 if (movil) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
-await send('Page.navigate', { url: `http://localhost:5191/estudios/cruce/index.html?${query}` });
-for (let i = 0; i < 150; i++) { await sleep(200); const r = await send('Runtime.evaluate', { expression: '!!window.prueba' }); if (r.result?.result?.value) break; }
+await send('Page.navigate', { url: `http://localhost:5191/${process.env.PAGINA ?? 'estudios/cruce/index.html'}?${query}` });
+for (let i = 0; i < 150; i++) { await sleep(200); const r = await send('Runtime.evaluate', { expression: '!!(window.prueba || window.tiempo)' }); if (r.result?.result?.value) break; }
 const r = await send('Runtime.evaluate', { expression: `(async () => { ${js} })()`, awaitPromise: true, returnByValue: true });
 console.log(JSON.stringify(r.result?.exceptionDetails?.exception?.description ?? r.result?.result?.value));
 if (process.env.FOTO) { const f = await send('Page.captureScreenshot', { format: 'jpeg', quality: 90 }); mkdirSync(dirname(process.env.FOTO), { recursive: true }); writeFileSync(process.env.FOTO, Buffer.from(f.result.data, 'base64')); }

@@ -1,6 +1,6 @@
 # Prueba del cruce
 
-*24 de diciembre de 2026, rama `estelas`. No toca la obra publicada. Falta que Diego la vea.*
+*24 de diciembre de 2026, rama `estelas`. No toca la obra publicada. Diego la aprobó el mismo día.*
 
 El choque con Andrómeda, el cruce y la entrada a los cuatro finales, en una sola página que nunca recarga.
 Se abre con `npm run dev -- --port 5191 --strictPort` en http://localhost:5191/estudios/cruce/index.html
@@ -11,4 +11,5 @@ Se abre con `npm run dev -- --port 5191 --strictPort` en http://localhost:5191/e
 - **Archivos:** `choque.ts` (galaxias), `cuerda.ts` (hilos y ramas), `finales.ts` (los cuatro), `main.ts` (tiempos, cámara, textos, manos). Todo es función de `t` y del final `b`.
 - **Textos:** los aprobados en `GUION.md`. Nuevos, solo de interfaz: «Volver al cruce», «visto» y las ayudas de arriba.
 - **Probar:** `node tools/cruce.mjs "cap=1600x900" "return await prueba.hoja('tools/capturas/x.jpg', [[66,-1],[66,2]])"`.
+- **Veredicto:** «me voló la cabeza» (24 de diciembre). Sigue el guion de la obra entera, `GUION-estelas.md`.
 - **Pendiente:** un teléfono de verdad, y oír el sonido con calma (usa la partitura de la obra).
