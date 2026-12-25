@@ -40,6 +40,21 @@ const semRT = new THREE.WebGLRenderTarget(1024, 1024, { type: THREE.HalfFloatTyp
 /** That drawing, as a height: r the hills, g the strands between them, b a finer sand; a, all of it worn soft. */
 export const SEM = { uSem: { value: semRT.texture } };
 export const SEMILLA = /* glsl */ `uniform sampler2D uSem; vec4 semilla(vec2 p) { return textureLod(uSem, p / 16.0, 0.0); }`;
+/**
+ * Matter in space, painted once in a small block that repeats: r soft clouds, g filaments, b billows,
+ * a finer grain. (Reading it costs next to nothing, so fog, dust, lava and foam can all be real volumes.)
+ */
+const volRT = new THREE.WebGL3DRenderTarget(64, 64, 64, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+for (const w of ['wrapS', 'wrapT', 'wrapR'] as const) volRT.texture[w] = THREE.RepeatWrapping;
+export const VOLU = { uVol: { value: volRT.texture } };
+export const VOL = /* glsl */ `precision highp sampler3D; uniform sampler3D uVol;
+  const mat3 GI = mat3(0.00, 0.80, 0.60, -0.80, 0.36, -0.48, -0.60, -0.48, 0.64);
+  vec4 vo(vec3 p) { return textureLod(uVol, p, 0.0); }
+  /** Filaments with filaments. */
+  float hebra(vec3 p) { vec4 a = vo(p), b = vo(GI * p * 2.3 + 0.12 * a.r); return a.g * 0.62 + b.g * 0.38 * (0.4 + a.g); }
+  /** Soft, down to the grain. */
+  float nubes(vec3 p) { vec4 a = vo(p), b = vo(GI * p * 2.7 + 0.3); return a.r * 0.62 + b.r * 0.25 + b.a * 0.13; }
+`;
 export function hornear(r: THREE.WebGLRenderer) {
   const m = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { ...U },
@@ -57,7 +72,24 @@ export function hornear(r: THREE.WebGLRenderer) {
   });
   const e = new THREE.Scene(), q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m), antes = r.getRenderTarget();
   q.frustumCulled = false; e.add(q);
-  r.setRenderTarget(semRT); r.render(e, new THREE.Camera()); r.setRenderTarget(antes);
+  r.setRenderTarget(semRT); r.render(e, new THREE.Camera());
+  const v = new THREE.ShaderMaterial({
+    glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, uniforms: { ...U, uZ: { value: 0 } }, vertexShader: m.vertexShader,
+    fragmentShader: `${GLSL} in vec2 v; out vec4 sal; uniform float uZ;
+      vec3 g3(ivec3 i, int P, int s) { i = ivec3((i.x % P + P) % P, (i.y % P + P) % P, (i.z % P + P) % P); return h4(i.x + i.y * 131 + i.z * 17161 + s * 2350001).xyz; }
+      float gr(vec3 p, int P, int s) { vec3 i = floor(p), f = p - i, u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); ivec3 n = ivec3(i); 
+        #define G3(x, y, z) dot(g3(n + ivec3(x, y, z), P, s) * 2.0 - 1.0, f - vec3(x, y, z))
+        return mix(mix(mix(G3(0, 0, 0), G3(1, 0, 0), u.x), mix(G3(0, 1, 0), G3(1, 1, 0), u.x), u.y), mix(mix(G3(0, 0, 1), G3(1, 0, 1), u.x), mix(G3(0, 1, 1), G3(1, 1, 1), u.x), u.y), u.z); }
+      float wo(vec3 p, int P, int s) { vec3 i = floor(p), f = p - i; ivec3 n = ivec3(i); float d = 9.0; for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec3 o = vec3(x, y, z) + g3(n + ivec3(x, y, z), P, s) - f; d = min(d, dot(o, o)); } return 1.0 - min(sqrt(d), 1.0); }
+      float ri(float x) { x = 1.0 - min(abs(x) * 2.6, 1.0); return x * x * x; }
+      void main() { vec3 p = vec3(v, uZ), w = p + 0.035 * vec3(gr(p * 4.0, 4, 9), gr(p * 4.0, 4, 10), gr(p * 4.0, 4, 11)) * 2.0;
+        float a = gr(p * 4.0, 4, 1) + 0.5 * gr(p * 8.0, 8, 2) + 0.25 * gr(p * 16.0, 16, 3), b = ri(gr(w * 4.0, 4, 4)) * 0.55 + ri(gr(w * 8.0, 8, 5)) * 0.32 + ri(gr(w * 16.0, 16, 6)) * 0.20;
+        float c = wo(p * 5.0, 5, 7) * 0.62 + wo(p * 10.0, 10, 8) * 0.26 + wo(p * 20.0, 20, 12) * 0.12, e = gr(p * 16.0, 16, 13) + 0.5 * gr(p * 32.0, 32, 14);
+        sal = clamp(vec4(0.5 + a * 0.72, b, c * 1.25, 0.5 + e * 0.8), 0.0, 1.0); }`,
+  });
+  q.material = v;
+  for (let z = 0; z < 64; z++) { v.uniforms.uZ.value = (z + 0.5) / 64; r.setRenderTarget(volRT, z); r.render(e, new THREE.Camera()); }
+  r.setRenderTarget(antes); v.dispose();
   m.dispose(); q.geometry.dispose();
 }
 
@@ -112,3 +144,20 @@ export function crearAzul(cuerpo: string, u: HiloAzul, otros: Uni, tramos: numbe
   if (tinta) (h.mesh.material as THREE.ShaderMaterial).blendEquation = THREE.ReverseSubtractEquation;
   return h;
 }
+
+/**
+ * A star, seen as a body: its skin boils, its edge is darker, and its light does not end at the edge.
+ * `estrella(dir, centre, radius, kK, light, grain)` adds itself to what is behind it.
+ */
+export const ESTRELLA = /* glsl */ `
+  vec4 estrella(vec3 d, vec3 ce, float R, float kK, float E, float gr, float t) {
+    vec3 o = uCam - ce; float b = dot(o, d), c = dot(o, o) - R * R, h = b * b - c, D = length(o); vec3 base = brasa(kK); vec3 col = vec3(0.0); float al = 0.0;
+    float r = sqrt(max(dot(o, o) - b * b, 0.0)), alt = max(r - R, 0.0) / R; if (b > 0.0) { alt = 60.0; }
+    vec3 m = normalize(o - d * b); float ll = fb(m * 2.3 + vec3(0.0, t * 0.05, 0.0) + 0.5 * alt), co = fb(m * 5.0 + vec3(t * 0.04, 0.0, 1.0));
+    col += base * E * (0.42 * exp(-alt * mix(9.0, 4.5, ll)) + 0.16 * exp(-alt * 1.5) * (0.6 + 0.8 * co) + 0.030 / (1.0 + alt * alt * 0.6));
+    float px = D / uFocal, borde = clamp(0.5 - (r - R) / max(px * 1.5, 1e-6), 0.0, 1.0);
+    if (borde > 0.0 && b < 0.0) { float s = -b - sqrt(max(h, 0.0)); vec3 p = (o + d * s) / R; float mu = max(dot(p, -d), 0.0); vec3 q = p * gr; float a = fb(q + vec3(0.0, 0.0, t * 0.10)), g = fb(q * 2.7 + 1.9 * a + vec3(t * 0.16, 0.0, 0.0)), z = fb(q * 0.55 + 3.0 + t * 0.03); float cel = ss(0.12, 0.88, g), f = 0.42 + 0.78 * cel + 0.50 * (z - 0.5);
+      vec3 s3 = brasa(kK * (0.72 + 0.50 * f)) * (0.20 + 0.95 * f * f) * mix(0.42, 1.0, pow(mu, 0.55)); s3 += base * pow(1.0 - mu, 4.0) * 0.35; col = mix(col, s3 * E, borde); al = borde; }
+    return vec4(col, al);
+  }
+`;

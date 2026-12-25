@@ -4,8 +4,9 @@ import { antes } from './actos/antes';
 import { inflacion } from './actos/inflacion';
 import { plasma } from './actos/plasma';
 import { niebla } from './actos/niebla';
+import { amanecer } from './actos/amanecer';
 
 /** The whole piece, in order. After the crossing, the path you leaned towards; and the end is the same. */
-export const COMUNES: Acto[] = [apertura, antes, inflacion, plasma, niebla];
+export const COMUNES: Acto[] = [apertura, antes, inflacion, plasma, niebla, amanecer];
 export const FINALES: Acto[][] = [[], [], [], []];
 export const CIERRE: Acto[] = [];
