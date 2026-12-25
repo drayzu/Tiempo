@@ -24,7 +24,7 @@ const COM = /* glsl */ `
   vec3 suelta(float R, float te, float om, float f0, float t, float in0) { float x = max(t - te, 0.0), b = 0.045, r = R * (1.0 + b * x * x), sb = sqrt(b), f = f0 + om * (min(t, te) + 0.5 * (x / (1.0 + b * x * x) + atan(sb * x) / sb)); return vec3(cos(f) * r, 0.05 * r * sin(f + in0), sin(f) * r); }
   vec3 planeta(int i, float t) { float x = max(t - TE[i], 0.0), b = 0.045, r = RO[i] * (1.0 + b * x * x), sb = sqrt(b), f = F0[i] + OM[i] * (min(t, TE[i]) + 0.5 * (x / (1.0 + b * x * x) + atan(sb * x) / sb)), I = float(i), k = r * (1.0 + (0.035 + 0.035 * sin(I * 4.1)) * cos(f - I * 1.7)); return vec3(cos(f) * k, 0.05 * r * sin(f + I * 1.3), sin(f) * k); }
 `;
-let todas: Pieza[] = [], sol: ReturnType<typeof telon>, lazos: Pieza, cint: Pieza, mundos: Pieza, tie: ReturnType<typeof telon>, ms: ReturnType<typeof medio>, polvo: Pieza, agua: Pieza, est: Pieza, azul: Pieza, via: ReturnType<typeof camino>;
+let todas: Pieza[] = [], sol: ReturnType<typeof telon>, lazos: Pieza, cint: Pieza, mundos: Pieza, tie: ReturnType<typeof telon>, ms: ReturnType<typeof medio>, polvo: Pieza, agua: Pieza, est: Pieza, azul: Pieza, queda: Pieza, via: ReturnType<typeof camino>;
 const p = new THREE.Vector3(), q = new THREE.Vector3(), e = new THREE.Vector3(), L = new THREE.Vector3(), h = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), lado = new THREE.Vector3();
 /** From the star's side, a little round: seven tenths of it in daylight. */
 planeta(2, 14, e); const VIS = new THREE.Vector3().copy(e).multiplyScalar(-1).normalize().multiplyScalar(0.62).add(new THREE.Vector3(0, 1, 0).cross(e).normalize().multiplyScalar(0.80)).add(new THREE.Vector3(0, 0.22, 0)).normalize();
@@ -92,8 +92,9 @@ export const rota: Acto = {
     // What comes off them: sparks that cool to dust.
     polvo = puntos(Math.floor(42000 * c.q), `${VOL}${COM} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 6101), g = h4(id + 66101); int i = id % ${N}; bool fin = h.w > 0.42; float t0 = fin ? 22.8 + 4.6 * g.w : ${ROMPE.toFixed(1)} + 3.0 * g.w * g.w, x = uTr - t0; vec3 u = normalize(h.xyz - 0.5), y = CE[i] + u * (0.18 + 0.26 * g.x); y *= min(1.0, 0.985 / length(y)); vec3 w = uP[i] + CE[i] + giro(y - CE[i], uAx[i].xyz, uAx[i].w); vec3 v = normalize(w + u * 0.4) * (0.10 + 0.55 * g.y * g.y) + (g.xzy - 0.5) * 0.26; p = uE + w + v * max(x, 0.0) * (1.0 + 0.10 * x); vec3 r = vo(p * 0.13 - uE * 0.13 + 0.2).rgb - 0.5; p += r * 0.30 * max(x, 0.0); float ca = exp(-max(x, 0.0) * (fin ? 0.50 : 0.75)); c = mix(vec3(0.62, 0.54, 0.52), mix(vec3(1.0, 0.20, 0.03), vec3(1.0, 0.74, 0.38), ca), ss(0.0, 0.5, ca)); s = 0.006 + 0.014 * pow(g.z, 8.0); a = step(0.0, x) * ss(0.0, 0.25, x) * ((fin ? 0.55 : 0.12) + 1.1 * ca) * (0.3 + h.y) * ss(0.10, 0.6, distance(p, uCam)) * uTA; }`, uS, 9);
     agua = puntos(Math.floor(15000 * c.q), `${VOL}${COM} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 7101), g = h4(id + 77101); float cz = 2.0 * h.x - 1.0, f = 6.2832 * h.y; vec3 n = vec3(sqrt(1.0 - cz * cz) * vec2(cos(f), sin(f)), cz); float x = uTr - 17.6 - 4.5 * g.x, y = max(x, 0.0); p = uE + n * (1.0 + 0.24 * y + 0.035 * y * y * (1.0 + h.z)) ; p += (vo(n * 0.8 + 0.05 * y).rgb - 0.5) * 0.55 * y; float li = ss(-0.3, 0.7, dot(n, normalize(-uE))); c = mix(vec3(0.30, 0.62, 1.0), vec3(0.85, 0.95, 1.0), g.y); s = 0.003 + 0.012 * pow(g.z, 7.0); a = step(0.0, x) * 0.60 * ss(0.0, 0.4, x) * exp(-y * 0.28) * (0.12 + li) * uTA; }`, uS, 8);
+    queda = { ...puntos(3, `${COM} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { p = vec3(0.0); float z = length(uCam); c = id == 0 ? vec3(1.0, 0.95, 0.88) : vec3(1.0, 0.70, 0.40); s = z * (id == 0 ? 0.006 : id == 1 ? 0.020 : 0.07); a = (1.0 - ss(0.6, 4.0, uTr)) * (id == 0 ? 6.0 : id == 1 ? 1.0 : 0.12); }`, uS, 260), fija: true };
     azul = crearAzul(via.glsl, H, via.u as unknown as Uni, 300, 10, 1.4);
-    return (todas = [est, { mesh: sol.mesh, mirar: (k) => sol.mirar(k) }, cint, lazos, mundos, { mesh: ms.mesh, antes: ms.antes, soltar() { ms.soltar(); via.soltar(); dia.dispose(); nubes.dispose(); }, mirar: (k) => tie.mirar(k) }, polvo, agua, azul]);
+    return (todas = [est, { mesh: sol.mesh, mirar: (k) => sol.mirar(k) }, cint, lazos, mundos, { mesh: ms.mesh, antes: ms.antes, soltar() { ms.soltar(); via.soltar(); dia.dispose(); nubes.dispose(); }, mirar: (k) => tie.mirar(k) }, polvo, agua, azul, queda]);
   },
   cuadro(t, amb, c) {
     enTierra(t, e); S.uTr.value = t; S.uE.value.copy(e);
@@ -112,7 +113,7 @@ export const rota: Acto = {
     // (Behind the Earth it is not seen.)
     let vi = ss(0.4, 2, t); if (t > 9 && t < 19) { q.copy(h).sub(p); const l = q.length(); q.divideScalar(l); const o = L.copy(p).sub(e), b = -o.dot(q); if (b > 0 && b < l && Math.sqrt(Math.max(o.lengthSq() - b * b, 0)) < 0.995) vi = 0; }
     c.azul(h, vi, mix(0.7, 0.85, k));
-    ver(todas, [t < 24 && est, S.uSt.value > 0.002 && todas[1], S.uSi.value > 0.002 && cint, S.uSi.value > 0.002 && lazos, S.uSi.value > 0.002 && mundos, t > 7 && todas[5], t > ROMPE && polvo, t > ROMPE && t < 29.5 && agua, H.uHiA.value > 0.003 && azul]);
+    ver(todas, [t < 4 && queda, t < 24 && est, S.uSt.value > 0.002 && todas[1], S.uSi.value > 0.002 && cint, S.uSi.value > 0.002 && lazos, S.uSi.value > 0.002 && mundos, t > 7 && todas[5], t > ROMPE && polvo, t > ROMPE && t < 29.5 && agua, H.uHiA.value > 0.003 && azul]);
     return { expo: 1.12, bloom: mix(0.44, 0.34, k), radio: 0.7, umbral: mix(0.14, 0.4, k), vineta: 0.4, sombra: 0.3 };
   },
 };

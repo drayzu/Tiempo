@@ -10,7 +10,7 @@ import { boca } from './cruce';
  * The four endings, as in the crossing's test (GUION 59–60, 68–69, 72–77), in the piece: each has its
  * own seconds (`T`: the test's), and your thread is in all of them.
  */
-interface Plan { id: string; b: number; dura: number; T: number[][]; voces: Voz[]; eras: Acto['eras']; hora(t: number): Hora; escena(t: number): string; via: number[][]; nota?: [number, number, string, number?]; /** It comes from the fork. */ boca?: boolean; /** Without the galaxy. */ solo?: boolean }
+interface Plan { id: string; b: number; dura: number; T: number[][]; voces: Voz[]; eras: Acto['eras']; hora(t: number): Hora; escena(t: number): string; temple?(t: number): number; via: number[][]; nota?: [number, number, string, number?]; /** It comes from the fork. */ boca?: boolean; /** Without the galaxy. */ solo?: boolean }
 
 const OJOS = [
   pista([[0, 9, 13, 46], [9, 6, 8, 34], [17, 2.5, 3, 18], [23, 0.4, 0.5, 5.5], [27, 0.05, 0.1, 2.6], [31, 0, 0, 2.35]]),
@@ -26,7 +26,7 @@ function final(P: Plan): Acto {
   const T_ = pista(P.T), { b } = P, H = hiloAzul(), HT = hiloAzul(), X = { uQuA: u1(), uSemA: u1(), uCie: u4() };
   let fi: ReturnType<typeof crearFinales>, via: ReturnType<typeof camino>, azul: Pieza, tinta: Pieza, queda: Pieza, sem: ReturnType<typeof telon>, todas: Pieza[] = [];
   return {
-    id: P.id, dura: P.dura, voces: P.voces, eras: P.eras, hora: P.hora, escena: P.escena,
+    id: P.id, dura: P.dura, voces: P.voces, eras: P.eras, hora: P.hora, temple: P.temple, escena: P.escena,
     crear(c) {
       const q = c.movil ? 0.4 : 1, n = P.solo ? 0 : 1;
       fi = crearFinales(Math.max(4, Math.floor(90000 * q * n)), Math.max(1, Math.floor(22000 * q * n)), Math.max(1, Math.floor(1500 * q * n)), c.movil);
@@ -77,7 +77,7 @@ function final(P: Plan): Acto {
         if (r >= d) { az = 0; for (const o of [fi.estrellas.pts, fi.estelas.mesh, fi.campo, fi.burbuja.mesh]) o.visible = false; }
       }
       c.camara(a, mira, fov, gi);
-      c.velo(v.x + blanco, v.y + blanco, v.z + blanco);
+      c.velo(v.x + blanco, v.y + blanco, v.z + blanco); const claro = v.x + blanco;
       X.uQuA.value = b === 1 && !P.solo ? ss(P.dura - 5, P.dura - 1, sg) : 0; vis(queda.pts!, X.uQuA.value > 0.002);
       // Your thread.
       via.en(sg, p); const de = p.distanceTo(a), cl = b === 2 ? ss(15.5, 18.5, T) : 0;
@@ -86,9 +86,12 @@ function final(P: Plan): Acto {
       for (const [h, k] of [[H, 1 - cl], [HT, cl * (1 - ss(28.4, 29.8, T))]] as const) {
         h.uHiT.value = sg; h.uHiL.value = largo; h.uHiR.value = Math.min(de, 40) * (0.0045 + (b === 2 ? 0.16 * ss(22, 29, T) ** 2 : 0)); h.uHiV.value = b === 2 ? mix(2.6, 1.6, ss(21, 26, T)) : 2.6; h.uHiG.value = Math.min(de, 40) * (h === HT ? 0.55 : 0.12); h.uHiF.value = 0; h.uHiC.value = b === 2 ? 1 - ss(21, 24, T) : 1; h.uHiA.value = 0.62 * az * k * (b === 0 ? 1 - ss(30, 35, sg) : 1) * (h === HT ? 2.6 : 1);
       }
+      if (b === 1 && !P.solo) { const f = 1 - ss(P.dura - 3, P.dura - 0.6, sg); az *= f; H.uHiA.value *= f; }
+      // (What was left of the Earth, last: from it, the three.)
+      if (P.solo) { p.set(0, 0, 0); az = 1 - ss(0.8, 3.4, sg); }
       c.azul(p, az * (1 - cl), 0.8); vis(azul.mesh!, H.uHiA.value > 0.003); vis(tinta.mesh!, HT.uHiA.value > 0.003);
       // (A white sky has no dark corners.)
-      return { expo, bloom: 0.5, radio: 0.72, umbral: 0.16, vineta: 0.42 * (1 - clamp(Math.max((v.x + blanco) * 1.6, b === 2 ? ss(16, 24, T) * 0.9 : 0))), sombra: b === 2 ? ss(6, 12, T) * (1 - ss(22.4, 23.6, T)) : 0.2, tinta: b === 2 ? ss(22.6, 24.2, T) * (1 - ss(29.8, 30.4, T)) : 0 };
+      return { expo, bloom: 0.5, radio: 0.72, umbral: 0.16, vineta: 0.42 * (1 - clamp(Math.max(claro * 1.6, b === 2 ? ss(16, 24, T) * 0.9 : 0))), sombra: b === 2 ? ss(6, 12, T) * (1 - ss(22.4, 23.6, T)) : 0.2, tinta: b === 2 ? ss(22.6, 24.2, T) * (1 - ss(29.8, 30.4, T)) : 0 };
     },
     placa(g, u, t, c, ti) { if (P.nota) { const k = ss(P.nota[0], P.nota[0] + 1.5, t) * (1 - ss(P.nota[1] - 1.5, P.nota[1], t)); if (k > 0.01) rotulo(g, u, g.canvas.width / 2, g.canvas.height * (P.nota[3] ?? 0.1), P.nota[2], P.nota[3] ? 13 : 9.5, ti, 0.8 * k, false); } },
   };
@@ -118,7 +121,9 @@ export const colapso = final({
   id: 'colapso', b: 2, dura: 56, boca: true, T: [[-6, -4.6], [0, -0.4], [14, 8.2], [32, 17.4], [51, 29.4], [54.5, 31.2], [58, 33]],
   voces: [[1.4, 12.5, 'El Gran Colapso', 'Si la energía oscura se debilita, todo vuelve a caer, y a calentarse.'], [15.5, 29, 'Todo vuelve a caer', 'Las galaxias regresan y el cielo empieza a brillar.'], [34, 48.5, 'De vuelta a la niebla', 'Todo vuelve a ser fuego, como al principio. ¿Un final, o un comienzo?']],
   eras: [[0, 'Gran Colapso', 'VI', 'E'], [14, 'Todo vuelve a caer', 'VI', 'E'], [32, 'De vuelta a la niebla', 'VI', 'E']],
-  hora: (t) => [3, pista([[0, 10.2], [14, 10.24], [32, 10.27], [56, 10.29]])(t)[0]], escena: (t) => (t < 32 ? 'Todo vuelve a caer' : t < 53 ? 'De vuelta a la niebla' : 'oscuridad'),
+  hora: (t) => [3, pista([[0, 10.2], [14, 10.24], [32, 10.27], [56, 10.29]])(t)[0]],
+  // (It cools until it stops growing; and then back, up to the heat of the beginning.)
+  temple: (t) => pista([[0, 0.08], [9, 0], [16, 0.25], [24, 1.3], [32, 3.0], [37, 3.55], [43, 4.4], [48, 10], [53, 32]])(t)[0], escena: (t) => (t < 32 ? 'Todo vuelve a caer' : t < 53 ? 'De vuelta a la niebla' : 'oscuridad'),
   via: [[-9, -14, 2, 10], [0, -9, 2.6, 22], [8, 3, 2.0, 24], [16, 9.5, 2.2, 15], [24, 6, 1.4, 6], [32, -1, 0.6, 5], [40, -3.0, 0.9, 1.5], [48, -0.6, 0.3, 1.0], [58, 0.3, 0.0, 0.0]],
 });
 export const vacio = final({

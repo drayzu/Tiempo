@@ -98,12 +98,12 @@ export const niebla: Acto = {
   },
   cuadro(t, amb, c) {
     N.uTn.value = t; cab(t + T0, h); N.uCab.value.copy(h);
-    N.uNu.value = ss(-1, 3, t) * (1 - ss(28, 33, t)); N.uLana.value = 0.85 * ss(25, 31, t) * (1 - ss(40, 42, t) * (1 - ss(58, 60, t))) * (1 - ss(66, 73, t));
+    N.uNu.value = ss(0, 3.4, t) * (1 - ss(28, 33, t)); N.uLana.value = 0.85 * ss(25, 31, t) * (1 - ss(40, 42, t) * (1 - ss(58, 60, t))) * (1 - ss(66, 73, t));
     N.uRecto.value = ss(CAPTA + 0.9, CAPTA + 3.2, t); N.uNi.value = 0.24 * ss(25.5, 33, t) + 0.55 * (ss(39.5, 42.2, t) * (1 - ss(43, 45, t)) + ss(56.8, 58.8, t) * (1 - ss(59.4, 62, t))); N.uVe.value = ss(CAPTA + 0.6, CAPTA + 5, t);
     N.uNiK.value = Math.exp(pista([[0, Math.log(7)], [26, Math.log(4.3)], [42, Math.log(3.9)], [60, Math.log(3.3)], [70, Math.log(2.6)], [80, Math.log(1.95)], [90, Math.log(1.25)], [96, Math.log(0.9)]])(t)[0]);
     N.uCie.value = ss(CAPTA + 0.6, CAPTA + 4, t) * mix(0.24, 0.30, ss(68, 80, t)) * (1 - ss(82, 93.5, t)) ; N.uManA.value = 0.15 + 0.95 * ss(74, 86, t); N.uLejos.value = ss(CAPTA + 0.8, CAPTA + 8, t);
     N.uTau.value = TAU(t)[0]; N.uMar.value = ss(41.5, 43.5, t) * (1 - ss(57, 59.2, t)); cab(T0 + 70, w); N.uMarO.value.copy(w).setY(w.y - 0.05);
-    N.uElA.value = 1 - ss(CAPTA + 0.5, CAPTA + 3, t) - 0.9 * ss(26, 33, t) * (1 - ss(59.5, 61, t)); N.uAtA.value = ss(CAPTA - 0.3, CAPTA + 2, t); N.uRayA.value = ss(85, 87.5, t);
+    N.uElA.value = 1 - ss(CAPTA + 0.5, CAPTA + 3, t) - 0.9 * ss(26, 33, t) * (1 - ss(59.5, 61, t)); N.uAtA.value = ss(CAPTA - 0.3, CAPTA + 2, t) * (1 - ss(92.5, 95.8, t)); N.uRayA.value = ss(85, 87.5, t);
     const br = ss(27, 33, t) * (1 - ss(CAPTA + 0.8, CAPTA + 4.5, t));
     H.uHiT.value = t + T0; H.uHiL.value = 26; H.uHiR.value = 1; H.uHiV.value = 6; H.uHiQ.value = 0.12; H.uHiG.value = 1; H.uHiA.value = 0.62 * (1 - br);
     HT.uHiT.value = t + T0; HT.uHiL.value = 26; HT.uHiV.value = 6; HT.uHiG.value = 2.4; HT.uHiQ.value = 0.12; HT.uHiA.value = 0.42 * br * (1 - N.uMar.value);

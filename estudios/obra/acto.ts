@@ -50,6 +50,10 @@ export interface Acto {
   /** Its eras on the cone: [second, label, act, how sure]. */
   eras: [number, string, string, Certeza][];
   hora(t: number): Hora;
+  /** Where the clock alone does not say it: the temperature (log10 K). The size follows it. */
+  temple?(t: number): number;
+  /** It ends inside dust or clouds, and the next one begins in them: their colour, seconds to close, seconds to open. */
+  polvo?: [r: number, g: number, b: number, cierra: number, abre: number];
   /** The moment, in the sound's score. */
   escena(t: number): string;
   crear(c: Ctx): Pieza[] | Promise<Pieza[]>;

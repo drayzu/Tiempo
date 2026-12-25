@@ -130,9 +130,15 @@ const ESCENAS: Record<string, Escena> = {
   'El borde': { capas: { cuerdas: ['B2 F#3 C#4', 0.4, 1500], rumor: ['', 0.4], fuego: ['', 0.16, 1200] }, fundido: 5 },
   Chorros: { capas: { viento: ['', 0.45, 2400], fuego: ['', 0.32, 2800], cuerdas: ['B2 F#3 D4', 0.42] }, llegada: soplo(0.28), fundido: 2 },
   'via-lactea': { capas: { cuerdas: ['D3 A3 F#4', 0.48], calido: ['D3 A3 E4', 0.44, 2800], brillo: ['A5', 0.3], enjambre: ['', 0.25] }, llegada: frase(TRES, { tras: 2.4, nivel: 0.11 }), fundido: 5 },
+  // the bubbles of clear space meet
+  'Las burbujas se tocan': { capas: { cuerdas: ['D3 A3 F#4 E5', 0.5], calido: ['G3 D4', 0.44, 3000], burbujas: ['', 0.22, 1500], brillo: ['A5', 0.32] }, lluvia: vibra('D5 A5 E5 D6', 0.8, 0.035), fundido: 5 },
+  // two dead stars, faster and faster (the notes that climb are on their beats, below)
+  'El oro': { capas: { rumor: ['', 0.3], cuerdas: ['B2 F#3 D4', 0.4, 1500], calido: ['B2 F#3', 0.3, 1200] }, fundido: 5 },
+  'El espacio tiembla': { capas: { rumor: ['', 0.5], cuerdas: ['G3 D4 B4', 0.4], vidrio: ['D4 A4', 0.3], brillo: ['B5', 0.2] }, lluvia: chispas(1.4, 0.03), fundido: 4 },
   'La expansión acelera': { capas: { viento: ['', 0.24, 1500], cuerdas: ['A3 E4', 0.42], brillo: ['E6', 0.25] }, fundido: 5 },
 
   // ---- the Sun, the Earth
+  'Nace el Sol': { capas: { viento: ['', 0.24, 1000], calido: ['G3 D4', 0.4, 1700], vidrio: ['B4', 0.16] }, llegada: frase(TRES, { tras: 2.6, nivel: 0.1 }), fundido: 6 },
   'Restos de estrellas muertas': { capas: { viento: ['', 0.2, 1100], calido: ['G3 D4 B4', 0.42, 2000] }, lluvia: gotas('B5 D6 A5', 1.2, 0.035), campana: 'B4', fundido: 5 },
   'Se enciende el Sol': { capas: { fuego: ['', 0.36, 2600], calido: ['D3 A3 F#4', 0.5, 3000], cuerdas: ['D3 A3 F#4', 0.46], brillo: ['A5', 0.3] }, llegada: destello(0.2), campana: 'F#4', fundido: 3 },
   'Polvo, piedras, planetas': { capas: { rumor: ['', 0.4], calido: ['G3 D4', 0.38, 1800] }, lluvia: [{ instr: 'golpe', notas: 'Bb1', ritmo: 0.5, nivel: 0.08, envio: 0.6 }, chispas(2.5)], llegada: frase(TRES, { tras: 3, nivel: 0.1 }), fundido: 4 },
@@ -143,10 +149,16 @@ const ESCENAS: Record<string, Escena> = {
   Llueve: { capas: { lluvia: ['', 0.7, 5000], mar: ['', 0.3, 1800], calido: ['D3 A3 F#4', 0.42, 2200] }, fundido: 5 },
   // ---- now
   'Hacia ahora': { capas: { mar: ['', 0.25, 2200], cuerdas: ['D3 A3 F#4', 0.46], calido: ['D3 A3 E4', 0.44, 2800], grillos: ['', 0.2, 4500] }, lluvia: gotas('D5 E5 F#5 A5 B5 D6', 2, 0.04), fundido: 5 },
+  // ice nearly everywhere: nearly nothing
+  'Bola de nieve': { capas: { viento: ['', 0.10, 600], vidrio: ['D5', 0.07] }, fundido: 6 },
+  // the theme comes nearer each time
+  'Un solo continente': { capas: { mar: ['', 0.28, 2000], cuerdas: ['D3 A3 F#4', 0.44], calido: ['D3 A3', 0.44, 2600] }, llegada: frase(TRES, { tras: 1.6, nivel: 0.11, paso: 0.9 }), fundido: 5 },
+  'Las últimas luces': { capas: { mar: ['', 0.16, 1800], cuerdas: ['D3 A3 F#4 E5', 0.46], calido: ['D3 A3 F#4', 0.46, 2600], grillos: ['', 0.24, 4500] }, lluvia: gotas(TRES, 1.4, 0.035, true), llegada: frase(TRES, { tras: 1.2, nivel: 0.14, paso: 0.75 }), fundido: 5 },
   'Este protón está en ti': { capas: { calido: ['D3 A3 F#4', 0.4, 2000], cuerdas: ['D3 A3', 0.3] }, tu: true, llegada: frase(TRES, { tras: 1.4, nivel: 0.15, paso: 0.8 }), fundido: 4 },
   'Y el tiempo sigue': { capas: { calido: ['D3 A3 E4', 0.36, 1700], vidrio: ['A4', 0.2] }, tu: true, fundido: 5 },
 
   // ---- what comes
+  'El Sol se apaga': { capas: { fuego: ['', 0.22, 2000], calido: ['D3 A3 F#4', 0.42, 2100], cuerdas: ['D3 A3', 0.32] }, fundido: 6 },
   'La Tierra pierde sus océanos': { capas: { mar: ['', 0.3, 1000], fuego: ['', 0.24, 1800], calido: ['B2 F#3 D4', 0.42, 1900] }, llegada: frase('D5 F#5 A5', { tras: 3, nivel: 0.1 }), fundido: 5 },
   'Gigante roja': { capas: { fuego: ['', 0.5, 1900], cuerdas: ['B2 F#3 D4', 0.46], calido: ['B2 F#3', 0.38, 1700] }, fundido: 4 },
   'Nebulosa planetaria': { capas: { vidrio: ['D4 A4 E5', 0.42], cuerdas: ['D3 A3 F#4', 0.42], brillo: ['A5 E6', 0.35] }, llegada: soplo(0.18), lluvia: vibra('A5 D6 E5', 0.5), fundido: 5 },
@@ -168,6 +180,9 @@ const ESCENAS: Record<string, Escena> = {
   'La última luz': { capas: { calido: ['D3 A3', 0.45, 1000], brillo: ['A5', 0.3] }, fundido: 6 },
   oscuridad: { silencio: true, fundido: 6 },
   despues: { silencio: true, fundido: 4 },
+  // the whole piece again, in a few seconds; and the ring it might make
+  'Después del tiempo': { capas: { vidrio: ['D4 A4', 0.3], calido: ['D3 A3', 0.3, 2000], brillo: ['A5', 0.25] }, lluvia: [vibra('A5 F#5 D5 A4 E5 D6', 5.5, 0.045, true), gotas('A4 D5 F#5 A5 D6', 3, 0.035, true)], fundido: 2 },
+  'Quizá otra vez': { capas: { vidrio: ['D4 A4 E5', 0.26], calido: ['D3 A3', 0.3, 1500] }, lluvia: gotas('D5 A5', 0.35, 0.03), fundido: 6 },
   'Este instante': { capas: { calido: ['D3 A3', 0.28, 1300] }, tu: true, llegada: frase('A4 D5', { tras: 2, nivel: 0.12, paso: 1 }), fundido: 4 },
 
   // ---- the other endings
@@ -188,6 +203,31 @@ const ESCENAS: Record<string, Escena> = {
 const nota = (n: string, nivel: number, pan = 0, instr = 'piano-suave'): Toque => ({ instr, nota: n, nivel, pan, envio: 0.8, seco: 0.45 });
 /** What happens inside a moment, by beats after it begins (from each era's choreography). */
 const A_COMPAS: Record<string, [beat: number, Toque[]][]> = {
+  // two dead stars going round: the real sound of it climbs, faster and faster, and is cut
+  'El oro': [
+    [0.46, [nota('A4', 0.035, 0.50, 'gota')]],
+    [0.90, [nota('D5', 0.036, -0.48, 'gota')]],
+    [1.33, [nota('A4', 0.037, 0.45, 'gota')]],
+    [1.75, [nota('D5', 0.039, -0.43, 'gota')]],
+    [2.15, [nota('E5', 0.041, 0.40, 'gota')]],
+    [2.54, [nota('D5', 0.044, -0.38, 'gota')]],
+    [2.91, [nota('E5', 0.046, 0.36, 'gota')]],
+    [3.27, [nota('F#5', 0.049, -0.33, 'gota')]],
+    [3.61, [nota('E5', 0.053, 0.31, 'gota')]],
+    [3.93, [nota('F#5', 0.056, -0.29, 'gota')]],
+    [4.24, [nota('A5', 0.060, 0.26, 'gota')]],
+    [4.53, [nota('F#5', 0.063, -0.24, 'gota')]],
+    [4.80, [nota('A5', 0.067, 0.21, 'gota')]],
+    [5.05, [nota('B5', 0.072, -0.19, 'gota')]],
+    [5.28, [nota('A5', 0.076, 0.17, 'gota')]],
+    [5.48, [nota('B5', 0.080, -0.14, 'gota')]],
+    [5.67, [nota('D6', 0.085, 0.12, 'gota')]],
+    [5.83, [nota('B5', 0.090, -0.10, 'gota')]],
+    [5.96, [nota('D6', 0.095, 0.07, 'gota')]],
+    [6.05, [nota('D6', 0.100, -0.05, 'gota')]],
+    [6.10, [nota('D6', 0.105, 0.02, 'gota')]],
+    [6.16, [golpe(0.3), destello(0.22)]],
+  ],
   // the three, caught
   'Ahí está': [
     [1.6, [nota('A5', 0.13, 0.5)]],

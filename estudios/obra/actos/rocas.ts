@@ -14,11 +14,11 @@ const RUTA = /* glsl */ `
   uniform float uTr, uSal, uDen, uCal, uRoja, uPre; uniform vec4 uHie, uA1, uA2, uB1, uB2, uChA, uChB; uniform vec3 uRoD, uCab;
   vec3 via(float t) { float x = t * ${V.toFixed(2)}; return vec3(0.55 * sin(x * 0.34), 0.30 * sin(x * 0.27 + 1.0), -x); }
   /** Where the rock with ice is, seen from where we go. */
-  vec3 hielo(float t) { float k = ss(5.5, 13.0, t); return via(t) + mix(vec3(${HX.toFixed(1)}, 1.6, ${HY.toFixed(1)}), vec3(0.34, -0.10, -2.35), k) + vec3(0.10 * sin(t * 0.5), 0.07 * sin(t * 0.63), 0.0); }
+  vec3 hielo(float t) { float k = ss(5.5, 13.0, t); return via(t) + mix(vec3(${HX.toFixed(1)}, 1.6, ${HY.toFixed(1)}), vec3(0.34, -0.10, -2.35), k) + vec3(0.10 * sin(t * 0.5), 0.07 * sin(t * 0.63), 0.0) + ss(19.5, 25.2, t) * vec3(2.3, -1.0, 1.5); }
   vec3 ruta(float q) { vec3 h = hielo(q); float s = ${ENTRA.toFixed(1)} - q; if (s <= 0.0) return h; return h + vec3(-0.9 * s + 0.5 * sin(s * 1.3), 0.42 * s * sin(s * 0.5 + 0.4) * 0.5 + 0.12 * s, 0.35 * s * cos(s * 0.4)) * ss(0.0, 1.0, s * 0.5 + 0.2); }
   float suelto(float q) { return 0.06; }
 `;
-const hielo = (t: number, o: THREE.Vector3) => { via(t, o); const k = ss(5.5, 13, t); o.x += mix(HX, 0.34, k) + 0.1 * Math.sin(t * 0.5); o.y += mix(1.6, -0.1, k) + 0.07 * Math.sin(t * 0.63); o.z += mix(HY, -2.35, k); return o; };
+const hielo = (t: number, o: THREE.Vector3) => { via(t, o); const k = ss(5.5, 13, t); o.x += mix(HX, 0.34, k) + 0.1 * Math.sin(t * 0.5); o.y += mix(1.6, -0.1, k) + 0.07 * Math.sin(t * 0.63); o.z += mix(HY, -2.35, k); const s = ss(19.5, 25.2, t); o.x += 2.3 * s; o.y -= s; o.z += 1.5 * s; return o; };
 const rutaR = (q: number, o: THREE.Vector3) => { hielo(q, o); const s = ENTRA - q; if (s <= 0) return o; const m = ss(0, 1, s * 0.5 + 0.2); o.x += (-0.9 * s + 0.5 * Math.sin(s * 1.3)) * m; o.y += (0.21 * s * Math.sin(s * 0.5 + 0.4) + 0.12 * s) * m; o.z += 0.35 * s * Math.cos(s * 0.4) * m; return o; };
 let todas: Pieza[] = [], roc: ReturnType<typeof telon>, mr: ReturnType<typeof medio>, polvo: Pieza, est: Pieza, trozos: Pieza, azul: Pieza;
 const p = new THREE.Vector3(), q = new THREE.Vector3(), h = new THREE.Vector3(), w = new THREE.Vector3(), n = new THREE.Vector3();
@@ -37,16 +37,18 @@ export const rocas: Acto = {
       /** One rock: lumps, dents, grain. */
       float roca(vec3 q, float r, float s) { float d = length(q) - r; if (d > r * 0.7 + 0.06) return d - r * 0.32; vec3 u = q / r; u.x *= 1.0 + 0.45 * fract(s * 7.31); u.y *= 1.0 + 0.55 * fract(s * 3.17); vec4 a = vo(u * 0.16 + s), b = vo(u * 0.45 + s * 1.7), g = vo(u * 1.35 + s); return (length(u) - 1.0 - 0.62 * (a.r - 0.5) + 0.20 * (b.b - 0.35) + 0.055 * (g.b - 0.4)) * r * 0.62; }
       vec3 gira(vec3 q, float s) { return giro(q, normalize(vec3(fract(s * 5.1), fract(s * 9.7), fract(s * 3.3)) - 0.5 + 1e-3), uT * (0.10 + 0.25 * fract(s * 17.0)) + s * 40.0); }
+      // (Round the planet it is already swept.)
+      const float LIMPIO = ${(-24.2 * V).toFixed(2)};
       float mat; float sem;
       float mapa(vec3 x) { const float CE = 3.1; vec3 c = floor(x / CE), f = x - (c + 0.5) * CE; float D = 1e3; mat = 0.0;
-        vec4 h = h4(int(c.x) * 73 + int(c.y) * 9157 + int(c.z) * 70001 + 500000), g = h4(int(c.x) * 31 + int(c.y) * 7919 + int(c.z) * 104729 + 900000); float r = 0.10 + 0.95 * pow(h.w, 3.2); vec3 o = (h.xyz - 0.5) * (CE - 2.0 * r - 0.1), ab = (c + 0.5) * CE + o, vi = via(-ab.z / ${V.toFixed(2)}); r *= step(g.x, 0.56) * ss(r * 1.45 + 0.30, r * 1.45 + 0.42, length(ab.xy - vi.xy)); vec3 bo = CE * 0.5 - abs(f); float pa = min(bo.x, min(bo.y, bo.z)) + 0.10;
+        vec4 h = h4(int(c.x) * 73 + int(c.y) * 9157 + int(c.z) * 70001 + 500000), g = h4(int(c.x) * 31 + int(c.y) * 7919 + int(c.z) * 104729 + 900000); float r = (0.10 + 0.95 * pow(h.w, 3.2)) * step(LIMPIO, (c.z + 0.5) * CE); vec3 o = (h.xyz - 0.5) * (CE - 2.0 * r - 0.1), ab = (c + 0.5) * CE + o, vi = via(-ab.z / ${V.toFixed(2)}); r *= step(g.x, 0.56) * ss(r * 1.45 + 0.30, r * 1.45 + 0.42, length(ab.xy - vi.xy)); vec3 bo = CE * 0.5 - abs(f); float pa = min(bo.x, min(bo.y, bo.z)) + 0.10;
         if (r > 0.02) { D = roca(gira(f - o, h.x), r, h.x * 7.0); sem = h.x * 7.0; } D = min(D, pa);
         // Those with a story.
         float d; d = roca(gira(x - uHie.xyz, 0.37), uHie.w, 0.37); if (d < D) { D = d; mat = 1.0; sem = 0.37; }
         if (uA1.w > 0.0) { d = roca(gira(x - uA1.xyz, 0.61), uA1.w, 0.61); if (d < D) { D = d; mat = 2.0; sem = 0.61; } d = roca(gira(x - uA2.xyz, 0.83), uA2.w, 0.83); if (d < D) { D = d; mat = 2.0; sem = 0.83; } }
         if (uB1.w > 0.0) { d = roca(gira(x - uB1.xyz, 0.29), uB1.w, 0.29); if (d < D) { D = d; mat = 3.0; sem = 0.29; } d = roca(gira(x - uB2.xyz, 0.71), uB2.w, 0.71); if (d < D) { D = d; mat = 3.0; sem = 0.71; } }
         return D; }
-      vec3 cieloR(vec3 d) { float m = max(dot(d, LZ), 0.0), y = abs(d.y + 0.05), n = nubes(vec3(d.x * 0.5, d.y * 2.6, d.z * 0.5) + 0.2); return (vec3(1.0, 0.62, 0.34) * exp(-y * 7.0) * (0.045 + 0.20 * pow(m, 3.0)) * (0.3 + 1.3 * n) + vec3(1.0, 0.84, 0.62) * (0.10 * pow(m, 60.0) + 0.55 * pow(m, 900.0) + 14.0 * ss(0.99990, 0.99996, m)) + vec3(1.0, 0.70, 0.42) * 0.05 * pow(m, 10.0)) * uSal + uRoja * vec3(1.0, 0.20, 0.04) * (1.5 * ss(cos(0.0045 + 0.040 * uRoja), cos(0.0035 + 0.036 * uRoja), dot(d, uRoD)) + 0.22 * pow(max(dot(d, uRoD), 0.0), 900.0) + 0.05 * pow(max(dot(d, uRoD), 0.0), 60.0)); }
+      vec3 cieloR(vec3 d) { float m = max(dot(d, LZ), 0.0), y = abs(d.y + 0.05), n = nubes(vec3(d.x * 0.5, d.y * 2.6, d.z * 0.5) + 0.2); return (vec3(1.0, 0.62, 0.34) * exp(-y * 7.0) * (0.045 + 0.20 * pow(m, 3.0)) * (0.3 + 1.3 * n) + vec3(1.0, 0.84, 0.62) * (0.10 * pow(m, 60.0) + 0.55 * pow(m, 900.0) + 14.0 * ss(0.99990, 0.99996, m)) + vec3(1.0, 0.70, 0.42) * 0.05 * pow(m, 10.0)) * uSal + uRoja * vec3(1.0, 0.20, 0.04) * ((1.5 - 0.95 * ss(23.0, 25.8, uTr)) * ss(cos(0.0045 + 0.040 * uRoja), cos(0.0035 + 0.036 * uRoja), dot(d, uRoD)) * mix(1.0, 2.6 * ss(0.38, 0.72, vo((d - uRoD) * 6.0).g) + 0.15, ss(22.0, 25.8, uTr)) + (1.0 - 0.8 * ss(23.0, 25.8, uTr)) * (0.22 * pow(max(dot(d, uRoD), 0.0), 900.0) + 0.05 * pow(max(dot(d, uRoD), 0.0), 60.0))); }
       vec4 cielo(vec3 d, vec2 uv) { float ru = h1(dot(uv, vec2(91.7, 37.3)) + fract(uT * 3.0)), t = 0.03 + 0.05 * ru; bool toca = false; float D; for (int i = 0; i < ${c.movil ? 76 : 104}; i++) { D = mapa(uCam + d * t); if (D < 0.0012 * t + 0.0004) { toca = true; break; } t += D; if (t > 30.0) break; }
         vec3 fo = cieloR(d), col = fo; float al = 0.0;
         if (toca) { vec3 x = uCam + d * t; float M = mat, S = sem; vec2 e = vec2(0.0018 * t + 0.0015, 0.0); vec3 n = normalize(vec3(mapa(x + e.xyy) - mapa(x - e.xyy), mapa(x + e.yxy) - mapa(x - e.yxy), mapa(x + e.yyx) - mapa(x - e.yyx)));
@@ -68,7 +70,7 @@ export const rocas: Acto = {
   },
   cuadro(t, amb, c) {
     R.uTr.value = t; via(t, p); hielo(t, w); R.uHie.value.set(w.x, w.y, w.z, 0.46); rutaR(t, h); R.uCab.value.copy(h);
-    R.uSal.value = ss(-0.5, 3, t) * (1 - 0.55 * ss(22, 26, t)); R.uPre.value = ss(ENTRA - 0.8, ENTRA + 1.6, t) * (0.8 + 0.2 * Math.sin(amb * 1.3));
+    R.uSal.value = ss(-0.5, 2.4, t) * (1 - 0.35 * ss(20, 24, t)) * (1 - ss(23.4, 25.8, t)); R.uPre.value = ss(ENTRA - 0.8, ENTRA + 1.6, t) * (0.8 + 0.2 * Math.sin(amb * 1.3));
     // The first two: to pieces.
     via(CHA + 2.1, n); n.x += 0.95; n.y += 0.42; n.z -= 1.6; const s = t - CHA;
     R.uChA.value.set(n.x, n.y, n.z, CHA);
@@ -84,8 +86,8 @@ export const rocas: Acto = {
     c.camara(p, q, 52, 0.05 * Math.sin(t * 0.19), undefined, 1.35);
     const de = p.distanceTo(h), pre = ss(ENTRA - 0.5, ENTRA + 1, t);
     // (Already in the ice: its trail is that of the rock.)
-    H.uHiT.value = t; H.uHiL.value = 6; H.uHiR.value = Math.min(de, 5) * 0.055; H.uHiV.value = 5; H.uHiG.value = Math.min(de, 6) * 0.15; H.uHiF.value = 0; H.uHiQ.value = 0.14; H.uHiA.value = 0.62 * ss(1.5, 4, t) * (1 - 0.45 * pre);
-    c.azul(h, 1.0 * ss(1.5, 4, t) * (1 - 0.35 * pre), 0.62);
+    H.uHiT.value = t; H.uHiL.value = 6; H.uHiR.value = Math.min(de, 5) * 0.055; H.uHiV.value = 5; H.uHiG.value = Math.min(de, 6) * 0.15; H.uHiF.value = 0; H.uHiQ.value = 0.14; const fu = 1 - ss(23, 25.6, t); H.uHiA.value = 0.62 * ss(1.5, 4, t) * (1 - 0.45 * pre) * fu;
+    c.azul(h, 1.0 * ss(1.5, 4, t) * (1 - 0.35 * pre) * fu, 0.62);
     ver(todas, [est, todas[1], polvo, trozos, azul]);
     return { expo: 1.15, bloom: 0.36, radio: 0.6, umbral: 0.2, vineta: 0.45 };
   },

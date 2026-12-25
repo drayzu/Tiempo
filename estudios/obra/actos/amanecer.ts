@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { crearAzul, ESTRELLA, hiloAzul, hilos, medio, mix, pista, puntos, RUIDO, ss, telon, u1, u3, VOL, VOLU, type Uni } from '../luz';
+import { crearAzul, ESTRELLA, hiloAzul, hilos, igual, medio, mix, pista, puntos, RUIDO, ss, telon, u1, u3, VOL, VOLU, type Uni, type Vista } from '../luz';
 import { ver, type Acto, type Pieza } from '../acto';
 import { nudo, NUDOST, nudosT, RED } from './red';
 
@@ -10,6 +10,9 @@ import { nudo, NUDOST, nudosT, RED } from './red';
 const D = { uTd: u1(), uGas: u1(), uJunta: u1(), uComp: u1(), uCae: u1(), uFl: u1(), uFlK: u1(), uEst: { value: new THREE.Vector4(0, 0, 0, 0.5) }, uEsK: u1(30), uEsE: u1(), uRosa: u1(), uRosaA: u1(), uNova: u1(), uNoA: u1(), uLuc: u1(), uLucA: u1(), uBur: u1(), uBurA: u1(), uGal: u1(), uRayo2: u1(), uCua: u1(), uCab: u3() };
 const uD = { ...D, ...VOLU } as unknown as Uni, H = hiloAzul();
 const ESTALLA = 63.4;
+/** The proton as the fog's last picture shows it. */
+const NIEBLA: Vista = { c: [55.96577, 3.90302, -2.26897], q: [-0.0738538, -0.809032, -0.0981921, 0.5747792], h: [60.6858, 2.626205, -0.619331], d: [0.021, 0.0024895, 0.0001762] };
+const arr = new THREE.Vector3(), d1 = new THREE.Vector3(), w1 = new THREE.Vector3();
 const suave = (x: number) => (x + Math.sqrt(x * x + 4)) / 2;
 const giroR = (q: number) => 0.05 * q + 0.36 * suave(q - 16) - 0.24 * suave(q - 47) + 2.2;
 const radioR = (q: number) => mix(mix(mix(15, 5.2, ss(0, 19, q)), 2.3, ss(33, 46, q)), 9.6, ss(62, 86, q)) * (1 + 0.30 * Math.sin(giroR(q) * 1.37 + 1) * (1 - ss(62, 80, q)));
@@ -94,13 +97,14 @@ export const amanecer: Acto = {
     const x = Math.max(0, t - ESTALLA); D.uNova.value = 0.35 + 1.55 * x ** 0.92; D.uNoA.value = t < ESTALLA ? 0 : 1 - ss(72, 78.5, t);
     const fl = x > 0 ? Math.exp(-x * 3.6) : 0;
     c.velo(1.3 * fl, 1.05 * fl, 0.85 * fl);
-    D.uLuc.value = ss(70.5, 86, t) * 1.05; D.uLucA.value = ss(70, 71, t) * (1 - 0.75 * ss(86, 92, t)) * (1 - ss(98, 103, t)); D.uBur.value = 1.05 * ss(80, 98.5, t); D.uBurA.value = ss(80, 86, t) * (1 - ss(96.5, 102, t)); D.uGal.value = ss(88, 100, t);
+    D.uLuc.value = ss(70.5, 86, t) * 1.05; D.uLucA.value = ss(70, 71, t) * (1 - 0.75 * ss(86, 92, t)) * (1 - ss(98, 103, t)); D.uBur.value = 1.05 * ss(80, 98.5, t); D.uBurA.value = ss(80, 86, t) * (1 - ss(96.5, 102, t)); D.uGal.value = ss(88, 100, t) * (1 - ss(109, 111.8, t));
     D.uRayo2.value = ss(102.4, 103.4, t) * (1 - ss(108, 110, t)); D.uCua.value = ss(105, 112, t) ** 2;
     const k = CAM(t), z = 1 - ss(2.0, 12, t);
     p.set(k[0], k[1], k[2]); q.set(k[3], k[4], k[5]);
-    if (z > 0) { w.copy(h).add(new THREE.Vector3(-1.9, 1.35, 4.2)); p.lerp(w, z); q.lerp(h, z); }
+    // (It is seen as it was, and little by little from elsewhere.)
+    arr.set(0, 1, 0); if (z > 0) { ruta(t + 0.05, d1).sub(h); igual(NIEBLA, h, d1, w, w1, arr); p.lerp(w, z); q.lerp(w1, z); arr.lerp(d1.set(0, 1, 0), 1 - z).normalize(); }
     if (t > 106) q.lerp(QN, ss(105, 111.5, t));
-    c.camara(p, q, mix(k[6], 48, z), 0.05 * Math.sin(t * 0.11), undefined, 1.7);
+    c.camara(p, q, mix(k[6], 48, z), 0.05 * Math.sin(t * 0.11), arr, 1.7);
     const d = p.distanceTo(h), g = 1 + d * 0.05;
     H.uHiT.value = t; H.uHiL.value = mix(26, 14, ss(0, 16, t)); H.uHiR.value = 1 + d * 0.03; H.uHiV.value = mix(6, 3, ss(2, 12, t)); H.uHiG.value = g; H.uHiF.value = 0.006; H.uHiQ.value = 0.14; H.uHiA.value = mix(0.62, 0.42, ss(16, 24, t)) * (1 - ss(46, 47, t)) + 0.55 * ss(49, 52, t) * (1 - ss(63, 63.6, t)) + 0.55 * ss(66, 69, t) * (1 - 0.6 * ss(86, 92, t));
     c.azul(h, H.uHiA.value * 1.2, 0.6);

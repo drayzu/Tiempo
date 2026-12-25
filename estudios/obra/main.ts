@@ -12,9 +12,10 @@ import { crearSonido } from '../../src/engine/sonido';
 import { crearMarco } from '../../src/marco/marco';
 import { lang, switchLang, tx } from '../../src/i18n';
 import { crearEscenario } from '../cruce/escenario';
-import { CAL, clamp, hornear, mix, puntos, ss, telon, U, type Uni } from './luz';
+import { CAL, clamp, hornear, mix, puntos, ss, telon, U, VOL, VOLU, type Uni } from './luz';
 import { CRUCE, ELIGE, objeto, PUNTAS, type Acto, type Ctx, type Hora, type Luz, type Pieza, type Viaje } from './acto';
 import { COMUNES, FINALES, CIERRE } from './recorrido';
+import { FICHAS } from './textos';
 
 /**
  * Tiempo, remade: one flight through a chain of acts, each a function of its own seconds, so it all
@@ -56,7 +57,7 @@ const L2 = { uAzul: { value: new THREE.Vector4() }, uVerde: { value: new THREE.V
 const luces = puntos(6, `uniform vec4 uAzul, uVerde; uniform vec2 uTamL; void forma(int id, out vec3 p, out vec3 c, out float s, out float a) {
   bool az = id < 3; int i = id % 3; vec4 q = az ? uAzul : uVerde; p = q.xyz; float z = distance(uCam, p), r = 0.5 + 0.5 * sin(uT * 1.25), k = az ? uTamL.x : uTamL.y;
   c = az ? (i == 0 ? vec3(0.72, 0.86, 1.0) : vec3(0.30, 0.56, 1.0)) : (i == 0 ? vec3(0.78, 1.0, 0.92) : vec3(0.16, 0.92, 0.68)); s = z * k * (i == 0 ? 0.0060 : i == 1 ? 0.017 + (az ? 0.0 : 0.004 * r) : 0.070 + (az ? 0.0 : 0.012 * r)); a = q.w * (i == 0 ? 3.0 : i == 1 ? 0.8 : 0.07 + (az ? 0.0 : 0.03 * r)); }`, L2 as unknown as Uni, 260);
-const velo = telon('uniform vec3 uVelo; vec4 cielo(vec3 d, vec2 uv) { return vec4(uVelo, 0.0); }', { uVelo: { value: new THREE.Vector3() } });
+const velo = telon(`${VOL} uniform vec3 uVelo, uPolvo; uniform float uTapa; vec4 cielo(vec3 d, vec2 uv) { if (uTapa < 0.002) return vec4(uVelo, 0.0); vec3 x = vec3(uv * vec2(0.42, 0.24), uT * 0.05); float n = vo(x).r * 0.65 + vo(x * 2.3 + 0.4).r * 0.35, k = clamp(uTapa * (1.0 + 1.4 * (n - 0.5) * (1.0 - uTapa)), 0.0, 1.0); return vec4(uVelo * (1.0 - k) + uPolvo * (0.45 + 1.1 * n) * k, k); }`, { uVelo: { value: new THREE.Vector3() }, uPolvo: { value: new THREE.Vector3() }, uTapa: { value: 0 }, ...VOLU });
 luces.pts.renderOrder = 900; velo.mesh.renderOrder = 901;
 e.scene.add(luces.pts, velo.mesh);
 
@@ -115,7 +116,7 @@ function cuidar(i: number) {
 const plate = $<HTMLCanvasElement>('#placa'), g = plate.getContext('2d')!;
 const intro = $('#intro'), leer = $('#leer'), salidas = $('#salidas'), spacer = $('#spacer');
 const bot = [...document.querySelectorAll<HTMLButtonElement>('#cruce button')];
-function lecturaDe([r, v]: Hora): Lectura {
+function lecturaDe([r, v]: Hora, temple?: number): Lectura {
   let lt = v, logYears = 0, logT: number, logSize: number;
   if (r === 1 || r === 3) {
     logYears = v;
@@ -127,12 +128,14 @@ function lecturaDe([r, v]: Hora): Lectura {
     if (r !== 0) lt = Math.log10(AGE);
     logT = logTemperature(10 ** lt); logSize = Math.log10(2 * R_OBS) + logScaleFactor(10 ** lt);
   }
+  if (temple !== undefined) { logT = temple; logSize = Math.max(-35, 26.9 - (temple - 0.43)); }
   return { reloj: r, lt, logYears, years: 10 ** Math.min(logYears, 300), logT, logSize };
 }
-let conoD: Cono, INICIO = 0;
+let conoD: Cono, INICIO = 0, eraDe: string[] = [];
 function trazarCono() {
   INICIO = viaje.find((x) => x.acto.id === 'antes')?.desde ?? 0;
   const ticks = viaje.flatMap(({ acto, desde }) => acto.eras.map(([s, l, a, k]) => ({ beat: desde + s, label: tx(l), acto: a, certeza: k })));
+  eraDe = viaje.flatMap(({ acto }) => acto.eras.map((x) => x[1]));
   const bb = { r: 0, g: 0, b: 0 }, colors: string[] = [];
   for (let k = 0; k <= 160; k++) {
     const t = INICIO + (k / 160) * (total - INICIO), x = viaje[donde(t)], l = lecturaDe(x.acto.hora(t - x.desde)), T = 10 ** Math.min(Number.isFinite(l.logT) ? l.logT : -5, 30), v = l.reloj === 0 && l.lt > -32 ? bbVisible(T) : 0;
@@ -164,11 +167,11 @@ function placa(i: number, t: number, luz: Luz, ahora: number) {
   intro.style.opacity = String(tit[0] * (1 - tit[1])); intro.style.transform = `translateY(${tit[0] < 1 ? (1 - tit[0]) * 16 : -tit[1] * 24}px)`; intro.classList.toggle('is-dark', inkT > 0.5);
   acto.placa?.(g, u, T, c, inkT);
   const q = acto.voces.find((v) => T >= v[0] && T <= v[1]), k = marco ? (1 - marco.reposo) * (1 - marco.final) : 1;
-  const l = lecturaDe(acto.hora(T)), named = q ? { name: tx(q[2]), fact: tx(q[3]) } : null;
+  const l = lecturaDe(acto.hora(T), acto.temple?.(T)), named = q ? { name: tx(q[2]), fact: tx(q[3]) } : null;
   let aqui = 0;
   conoD.ticks.forEach((x, j) => { if (x.beat <= t + 1e-6) aqui = j; });
   cono(g, u, W, H, conoD, t, inkT, sobre, aqui, cromo * k);
-  if (conPlaca && cromo > 0.1) ficha(g, u, conoD.ticks[aqui].certeza, [conoD.ticks[aqui].label], inkT, cromo);
+  if (conPlaca && cromo > 0.1) ficha(g, u, conoD.ticks[aqui].certeza, (FICHAS[eraDe[aqui]] ?? [eraDe[aqui]]).map(tx), inkT, cromo);
   if (tit[0] < 0.02 || tit[1] > 0.98) if (hud(g, u, H, l, named, inkT, ahora, 1, luz.sombra ?? 0)) { clearTimeout(hablar); hablar = window.setTimeout(() => (leer.textContent = named ? `${named.name}. ${named.fact}` : ''), 400); }
   ruler.style.pointerEvents = cromo * k > 0.5 ? '' : 'none';
   marco?.update({ p: t / total, playing: est.marcha, cromo, inicio: 1 - ss(0.2, 1.6, t), fin: 0 });
@@ -199,7 +202,10 @@ function pinta(t: number, amb: number, ahora = performance.now()) {
   velo.mirar(e.camera);
   luces.pts.visible = L2.uAzul.value.w > 0.002 || L2.uVerde.value.w > 0.002;
   const v = velo.u.uVelo.value;
-  velo.mesh.visible = v.x + v.y + v.z > 0.002;
+  // (Into the dust with one act, out of it with the next.)
+  const T = t - desde, sale = acto.polvo, entra = viaje[i - 1]?.acto.polvo, kS = sale ? ss(acto.dura - sale[3], acto.dura - 0.05, T) : 0, kE = entra ? 1 - ss(0.05, entra[4], T) : 0, po = kE > 0 ? entra! : sale;
+  velo.u.uTapa.value = Math.max(kS, kE); if (po) velo.u.uPolvo.value.set(po[0], po[1], po[2]);
+  velo.mesh.visible = v.x + v.y + v.z + velo.u.uTapa.value > 0.002;
   e.renderer.toneMappingExposure = luz.expo ?? 1.1;
   e.bloom.strength = luz.bloom ?? 0.4; e.bloom.radius = luz.radio ?? 0.7; e.bloom.threshold = luz.umbral ?? 0.16;
   e.acabado.uniforms.uVignette.value = luz.vineta ?? 0.4;
@@ -287,7 +293,7 @@ async function empezar() {
       est.t = mix(vueltaDe, vueltaA, s);
       if (k >= 1) { est.vuelve = false; est.b = -1; eligio = -1; trazar(); trazarCono(); alto(); ir(vueltaA); }
     } else {
-      if (est.marcha) { const k = cruce(), freno = k !== null && k > CRUCE && k < ELIGE - 0.5 && eligio < 0 ? 0.45 : 1; meta = Math.min(total, meta + dt * freno); scrollTo(0, meta * PX); if (meta >= total) est.marcha = false; }
+      if (est.marcha) { const k = cruce(), freno = k !== null && k > CRUCE && k < ELIGE - 0.5 && eligio < 0 ? 0.7 : 1; meta = Math.min(total, meta + dt * freno); scrollTo(0, meta * PX); if (meta >= total) est.marcha = false; }
       const d = meta - est.t;
       // (Far away, it goes there fast but it goes: time is never cut.)
       est.t += d * (1 - Math.exp(-dt * 5));
@@ -306,15 +312,19 @@ async function empezar() {
       const { acto, desde } = viaje[i], T = est.t - desde, l = lecturaDe(acto.hora(T));
       const v = clamp((est.t - de) / Math.max(dt, 1e-3), -40, 40);
       ritmo += (v - ritmo) * (1 - Math.exp(-dt * 7));
-      const escena = acto.escena(T);
+      // (At the fork, each path's own music comes near as one leans towards it.)
+      const hacia = est.va.findIndex((x) => x > 0.55), escena = acto.id === 'cruce' && T > CRUCE && hacia >= 0 ? ECOS[hacia] : acto.escena(T);
+      // As the universe falls back it rings again, rising; and the far future empties.
+      const cae = acto.id === 'colapso' ? ss(24, 42, T) * (1 - ss(50, 53, T)) : 0, lejos = l.reloj === 3 ? 0.5 * ss(14.2, 40, l.logYears) + 0.5 * ss(40, 104, l.logYears) : 0;
       if (escena !== sonando) { sonando = escena; sonandoDesde = est.t; }
-      sonido.update({ escena, ritmo: clamp(ritmo, -3, 3), salto: Math.abs(v) > 12, tiempo: ahora / 1000, desde: Math.max(0, est.t - sonandoDesde) * 0.55, logT: Number.isFinite(l.logT) ? l.logT : -2, velocidad: ritmo * 0.6, plasma: l.reloj === 0 && l.lt > -1 ? (1 - transparency(10 ** l.lt)) * ss(-1, 2, l.lt) : 0, onda: ahora / 1000, vacio: 0 });
+      sonido.update({ escena, ritmo: clamp(ritmo, -3, 3), salto: Math.abs(v) > 12, tiempo: ahora / 1000, desde: Math.max(0, est.t - sonandoDesde) * 0.55, logT: cae > 0 ? mix(3.2, 9, ss(24, 50, T)) : Number.isFinite(l.logT) ? l.logT : -2, velocidad: ritmo * 0.6, plasma: l.reloj === 0 && l.lt > -1 ? (1 - transparency(10 ** l.lt)) * ss(-1, 2, l.lt) : cae, onda: ahora / 1000, vacio: lejos });
     }
     requestAnimationFrame(paso);
   };
   requestAnimationFrame(paso);
 }
 let sonando = '', sonandoDesde = 0;
+const ECOS = ['Un cielo con una sola galaxia', 'Faltan 60 millones de años', 'Todo vuelve a caer', 'vacio'];
 
 /** Shaders that did not compile. */
 const errores = () => (e.renderer.info.programs ?? []).filter((x) => (x as unknown as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false).map((x) => JSON.stringify((x as unknown as { diagnostics: { vertexShader: { log: string }; fragmentShader: { log: string } } }).diagnostics).slice(0, 900));

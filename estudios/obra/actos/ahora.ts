@@ -35,7 +35,7 @@ export const ahora: Acto = {
   voces: [[PARA + 1, PARA + 12, 'Este protón está en ti', 'Tú llegaste hace un momento. Él viene viajando desde el principio.'], [SIGUE + 1, SIGUE + 11.5, 'Y el tiempo sigue', 'Pero el tiempo no se detiene en ti.']],
   eras: [[0, 'Hacia ahora', 'IV', 'O'], [PARA, 'Este protón está en ti', 'IV', 'O'], [SIGUE, 'Y el tiempo sigue', 'V', 'T']],
   hora: (t) => { const D = dias(t) / 365.25; return ahoraMismo(t) ? [2, 0] : D > 0 ? [1, Math.log10(Math.max(D, 1e-9))] : [3, Math.log10(Math.max(-D, 1e-9))]; },
-  escena: (t) => (t < PARA - 1 ? 'Hacia ahora' : t < SIGUE ? 'Este protón está en ti' : 'Y el tiempo sigue'),
+  escena: (t) => (t < 3 ? 'Un solo continente' : t < PARA - 1 ? 'Las últimas luces' : t < SIGUE ? 'Este protón está en ti' : 'Y el tiempo sigue'),
   async crear(c) {
     const b = `${import.meta.env.BASE_URL}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
     // Where there is ground, so that nothing shines in the sea.
@@ -68,7 +68,7 @@ export const ahora: Acto = {
     // Near you, the world lowers its voice.
     const cerca = ss(33, 41, t) * (1 - ss(SIGUE - 0.5, 53, t));
     G.uTA.value = mix(1, 0.62, cerca); G.uCA.value = mix(1, 0.8, cerca); G.uTu.value.copy(tu);
-    G.uVa.value = va(t)[0]; G.uCola.value = cola(t)[0]; G.uAzul.value = 1;
+    G.uVa.value = va(t)[0]; G.uCola.value = cola(t)[0]; G.uAzul.value = 1 - ss(58.5, 61.6, t);
     G.uRayo.value = clamp((t - 33.6) / 3.4); G.uRayoA.value = ss(33.6, 34, t) * (1 - ss(37, 37.8, t)); G.uCerca.value = ss(29, 36, t) * (1 - ss(50, 54, t));
     const llega = 1.2 * Math.exp(-(((t - 40.2) / 1.1) ** 2)) + 0.5 * Math.exp(-(((t - 37.1) / 0.7) ** 2));
     V.uVerde.value.set(tu.x * 1.002, tu.y * 1.002, tu.z * 1.002, ss(PARA - 0.5, PARA + 3, t) * (1 - ss(52, 58, t)) * (1 + llega)); V.uTam.value = mix(0.8, 1.25, cerca) * (1 + 0.5 * llega);

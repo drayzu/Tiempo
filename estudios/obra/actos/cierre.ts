@@ -18,7 +18,7 @@ export const cierre: Acto = {
   voces: [[15.5, 26, 'Después del tiempo', 'Quizá, si se espera lo suficiente, todo vuelve a empezar.'], [INST + 7.5, 51, 'Este instante', 'De todo este tiempo, a ti te tocó un instante. Este.']],
   eras: [[0, 'Después del tiempo', 'VI', 'E'], [INST, 'Este instante', '', 'O']],
   hora: (t) => (t < INST + 5 ? [4, 0] : [5, 0]),
-  escena: (t) => (t < 3 ? 'despues' : t < INST + 6 ? 'La expansión acelera' : 'Este instante'),
+  escena: (t) => (t < 1.6 ? 'despues' : t < 16 ? 'Después del tiempo' : t < INST + 6 ? 'Quizá otra vez' : 'Este instante'),
   crear(c) {
     vi = crearVida(Math.floor(8000 * (c.movil ? 0.45 : 1)), Math.floor(46000 * (c.movil ? 0.45 : 1)), c.movil ? 520 : 900);
     return (todas = [vi.luces, vi.rayos, vi.resto, { ...vi.quiza, fija: true }, { ...vi.tuyo, fija: true }]);

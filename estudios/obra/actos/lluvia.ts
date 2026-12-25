@@ -40,7 +40,7 @@ export const lluvia: Acto = {
   voces: [[2, 16.4, 'Llueve', 'La Tierra se enfría, llueve y nacen los océanos. Tu protón cae con la lluvia.'], [20, 32.6, 'Hacia ahora', 'Volvemos hacia ti. Cada gesto, diez veces menos tiempo.'], [36, 48, 'Bola de nieve', 'El hielo cubre casi todo el planeta. Así, durante más de cincuenta millones de años.'], [52.4, 66.4, 'Un solo continente', 'Casi toda la tierra firme, junta. Después se parte, y cada pedazo toma su camino.']],
   eras: [[0, 'Llueve', 'IV', 'O'], [18, 'Hacia ahora', 'IV', 'O'], [34, 'Bola de nieve', 'IV', 'O'], [50, 'Un solo continente', 'IV', 'O']],
   hora: (t) => [1, EDAD(t)[0]],
-  escena: (t) => (t < 18 ? 'Llueve' : 'Hacia ahora'),
+  escena: (t) => (t < 18 ? 'Llueve' : t < 33 ? 'Hacia ahora' : t < 49 ? 'Bola de nieve' : 'Un solo continente'),
   async crear(c) {
     const b = `${import.meta.env.BASE_URL}texturas/`, [dia, nubes] = await Promise.all([cargar(`${b}2k_earth_daymap.jpg`, true), cargar(`${b}2k_earth_clouds.jpg`, false)]);
     cortar(dia);

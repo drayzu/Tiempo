@@ -27,7 +27,7 @@ let todas: Pieza[] = [], est: Pieza, cint: Pieza, orb: Pieza, dos: Pieza, nieve:
 let nata: ReturnType<typeof telon>, mn: ReturnType<typeof medio>, par: ReturnType<typeof telon>, mp: ReturnType<typeof medio>, nub: ReturnType<typeof telon>, mu: ReturnType<typeof medio>;
 const p = new THREE.Vector3(), q = new THREE.Vector3(), h = new THREE.Vector3(), w = new THREE.Vector3(), d = new THREE.Vector3();
 //               t   log d  elev  azim  near the pair  fov  roll
-const VIA = pista([[0, 10.55, 0.95, 2.2, 0, 40, 0.75], [8, 9.35, 0.72, 2.5, 0, 42, 0.35], [15, 8.55, 0.40, 2.95, 0.15, 44, 0.1], [20.5, 7.2, 0.34, 3.3, 0.92, 46, 0], [25.5, 1.45, 0.62, 3.6, 1, 46, 0.12], [31, 0.98, 0.40, 4.1, 1, 44, 0.18], [33.4, 1.25, 0.34, 4.3, 1, 46, 0.12], [38, 2.35, 0.30, 4.6, 1, 48, 0.05], [43, 7.2, 0.42, 4.8, 0.8, 46, 0], [48, 8.95, 0.52, 5.2, 0, 44, 0], [54, 8.95, 0.30, 5.6, 0, 50, 0], [60, 8.98, 0.20, 5.9, 0, 52, 0], [63, 8.4, 0.24, 6.0, 0.3, 48, 0], [66, 5.6, 0.22, 6.1, 1, 46, 0]]);
+const VIA = pista([[0, 9.95, 0.95, 2.2, 0, 44, 0.75], [8, 9.22, 0.72, 2.5, 0, 42, 0.35], [15, 8.55, 0.40, 2.95, 0.15, 44, 0.1], [20.5, 7.2, 0.34, 3.3, 0.92, 46, 0], [25.5, 1.45, 0.62, 3.6, 1, 46, 0.12], [31, 0.98, 0.40, 4.1, 1, 44, 0.18], [33.4, 1.25, 0.34, 4.3, 1, 46, 0.12], [38, 2.35, 0.30, 4.6, 1, 48, 0.05], [43, 7.2, 0.42, 4.8, 0.8, 46, 0], [48, 8.95, 0.52, 5.2, 0, 44, 0], [54, 8.95, 0.30, 5.6, 0, 50, 0], [60, 8.98, 0.20, 5.9, 0, 52, 0], [63, 8.4, 0.24, 6.0, 0.3, 48, 0], [66, 5.6, 0.22, 6.1, 1, 46, 0]]);
 const LT = pista([[0, 16.6], [22, 17.1], [40, 17.36], [54, 17.42], [66, 17.45]]);
 
 export const vialactea: Acto = {
@@ -82,7 +82,7 @@ export const vialactea: Acto = {
     c.camara(p, q, k[4], k[5] + 0.03 * Math.sin(t * 0.17));
     c.e.camera.matrixWorld.extractBasis(G.uE1.value, G.uE2.value, w);
     G.uArma.value = mix(0.42, 1, ss(0, 19, t)); G.uGa.value = (0.55 + 0.20 * ss(3, 14, t)) * (1 - 0.86 * ss(20.5, 25, t) * (1 - ss(37.5, 42, t))) * (1 - 0.4 * ss(56, 60, t)); G.uNata.value = 0.9 * ss(-4, 3, t) * (1 - ss(19.5, 23, t) * (1 - ss(40, 45, t)));
-    G.uCint.value = 0.75 * ss(-1, 3, t) * (1 - 0.55 * ss(14, 22, t)) * (1 - ss(21, 24, t)) + 0.18 * ss(44, 49, t); G.uOrb.value = 0.55 * ss(3, 10, t) * (1 - ss(20, 23.5, t)) + 0.3 * ss(43, 47, t) * (1 - 0.5 * ss(54, 58, t));
+    G.uCint.value = 0.75 * ss(0, 3.4, t) * (1 - 0.55 * ss(14, 22, t)) * (1 - ss(21, 24, t)) + 0.18 * ss(44, 49, t); G.uOrb.value = 0.55 * ss(3, 10, t) * (1 - ss(20, 23.5, t)) + 0.3 * ss(43, 47, t) * (1 - 0.5 * ss(54, 58, t));
     const x = Math.max(0, t - TOCA); G.uDos.value = ss(22.5, 25, t) * (t < TOCA ? 1 : 0); G.uKil.value = 0.25 + 1.15 * x ** 0.86; G.uKiA.value = t < TOCA ? 0 : 1 - ss(39, 43, t); G.uOro.value = ss(TOCA + 0.8, TOCA + 3.2, t);
     const fl = x > 0 ? Math.exp(-x * 6) : 0.12 * ss(TOCA - 0.7, TOCA, t); c.velo(0.9 * fl, 1.0 * fl, 1.25 * fl);
     G.uRw.value = x > 0 ? 1.5 * Math.exp(1.02 * x) : 0; G.uOnA.value = 0.23 * ss(TOCA + 1.5, TOCA + 5, t) * (1 - ss(52, 56, t));

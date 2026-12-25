@@ -39,10 +39,10 @@ let todas: Pieza[] = [], cuerpos: ReturnType<typeof telon>, mc: ReturnType<typeo
 const p = new THREE.Vector3(), q = new THREE.Vector3(), h = new THREE.Vector3(), w = new THREE.Vector3(), n = new THREE.Vector3(), arr = new THREE.Vector3(0, 1, 0);
 const D0 = 1.95, V0 = Math.sqrt((2 * 1.13) / D0 + 0.12), SEN = (0.75 * 1.5 * Math.sqrt((2 * 1.13) / 1.5 + 0.12)) / (D0 * V0), COS = Math.sqrt(1 - SEN * SEN), FT = 1 / 1.13, FE = 0.13 / 1.13;
 //                t   D    elev   azim  look-at-horizon  fov
-const CAM = pista([[0, 21, 0.10, 1.75, 0, 44], [5, 5.2, 0.24, 1.55, 0, 44], [8.5, 1.62, 0.36, 1.25, 0.75, 52], [13, 1.36, 0.30, 0.86, 1, 56], [16.5, 1.75, 0.30, 0.62, 0.85, 54], [21, 4.1, 0.26, 0.98, 0, 46], [25.5, 4.2, 0.34, 1.22, 0, 43], [30, 4.9, 0.46, 1.5, 0, 45], [35, 4.9, 0.28, 1.95, 0, 46], [38.5, 3.35, 0.035, 2.25, 0, 50]]);
+const CAM = pista([[0, 23.6, 0.10, 1.75, 0, 52], [5, 5.2, 0.24, 1.55, 0, 44], [8.5, 1.62, 0.36, 1.25, 0.75, 52], [13, 1.36, 0.30, 0.86, 1, 56], [16.5, 1.75, 0.30, 0.62, 0.85, 54], [21, 4.1, 0.26, 0.98, 0, 46], [25.5, 4.2, 0.34, 1.22, 0, 43], [30, 4.9, 0.46, 1.5, 0, 45], [35, 4.9, 0.28, 1.95, 0, 46], [38.5, 3.35, 0.035, 2.25, 0, 50]]);
 
 export const tea: Acto = {
-  id: 'tea', dura: 50,
+  id: 'tea', dura: 50, polvo: [0.115, 0.060, 0.042, 1.6, 2.2],
   voces: [[1, 13.2, 'La Tierra, al rojo', 'Cada choque la calienta. La Tierra es un océano de roca fundida.'], [15.4, 31, 'Tea', 'Un planeta del tamaño de Marte choca con la Tierra.'], [33.6, 48.8, 'Nace la Luna', 'De los restos nace la Luna, mucho más cerca que hoy.']],
   eras: [[0, 'La Tierra, al rojo', 'IV', 'T'], [14, 'Tea', 'IV', 'T'], [32, 'Nace la Luna', 'IV', 'T']],
   hora: (t) => [1, mix(9.6585, 9.6532, t / 50)],
@@ -55,7 +55,7 @@ export const tea: Acto = {
     const sim = new THREE.DataTexture(d, ns, nf, THREE.RGBAFormat, THREE.FloatType); sim.needsUpdate = true;
     T.uSim.value = sim; T.uNS.value = ns; T.uNF.value = nf;
     const SIMU = `uniform sampler2D uSim; vec4 grano(int i, float s) { float f = clamp(s / 18.0, 0.0, 1.0) * (uNF - 1.0); int k = min(int(f), int(uNF) - 2); f -= float(k); vec4 a = texelFetch(uSim, ivec2(i, max(k - 1, 0)), 0), b = texelFetch(uSim, ivec2(i, k), 0), c = texelFetch(uSim, ivec2(i, k + 1), 0), d = texelFetch(uSim, ivec2(i, min(k + 2, int(uNF) - 1)), 0); return b + 0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a))); }`;
-    est = puntos(Math.floor(5200 * c.q), `${RUTA} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 14301), g = h4(id + 104301); p = uCam + esf(h) * 300.0; float m = pow(g.x, 7.0); c = mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.76, 0.52), g.y * g.y); s = 0.26 + 1.3 * m; a = (0.10 + 1.4 * m) * (1.0 - 0.5 * uAn); }`, uT, 8);
+    est = puntos(Math.floor(5200 * c.q), `${RUTA} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 14301), g = h4(id + 104301); p = uCam + esf(h) * 300.0; float m = pow(g.x, 7.0); c = mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.76, 0.52), g.y * g.y); s = 0.26 + 1.3 * m; a = (0.10 + 1.4 * m) * (1.0 - 0.5 * uAn) * ss(0.0, 2.0, uTt); }`, uT, 8);
     // The bodies while they are round: the Earth, the other, and at the end the Moon.
     cuerpos = telon(`${VOL}${RUTA}${LAVA}
       float corta(vec3 d, vec4 e, out float r) { vec3 o = uCam - e.xyz; float b = dot(o, d), D2 = dot(o, o), hq = b * b - D2 + e.w * e.w; r = b > 0.0 ? 1e3 : sqrt(max(D2 - b * b, 0.0)) / e.w; return hq > 0.0 && b < 0.0 ? -b - sqrt(hq) : -1.0; }
@@ -107,7 +107,8 @@ export const tea: Acto = {
     const fl = s > 0 ? 1.5 * Math.exp(-s * 1.1) * ss(0.02, 0.5, s) : 0; T.uFla.value.set(0.80, 0.05, 0.10, fl);
     ruta(t, h); T.uCab.value.copy(h); const de = p.distanceTo(h), tapa = (() => { w.copy(h).sub(p); const L = w.length(); w.divideScalar(L); n.copy(p).sub(new THREE.Vector3(T.uTie.value.x, T.uTie.value.y, T.uTie.value.z)); const b = n.dot(w), hq = b * b - n.lengthSq() + 0.97; return hq > 0 && L > -b ? 1 : 0; })();
     H.uHiT.value = t; H.uHiL.value = mix(5, 9, ss(26, 32, t)); H.uHiR.value = Math.min(de, 7) * 0.05; H.uHiV.value = 5; H.uHiG.value = Math.min(de, 7) * 0.13; H.uHiF.value = 0; H.uHiQ.value = 0.14; H.uHiA.value = 0.6 * (1 - 0.55 * ss(9, 11, t) * (1 - ss(26, 29, t)));
-    c.azul(h, tapa ? 0.12 : 1.0 - 0.3 * ss(9, 11, t) * (1 - ss(26, 29, t)), 0.6);
+    H.uHiA.value *= ss(0.3, 2.5, t);
+    c.azul(h, ss(0.3, 2.5, t) * (tapa ? 0.12 : 1.0 - 0.3 * ss(9, 11, t) * (1 - ss(26, 29, t))), 0.6);
     ver(todas, [est, todas[1], T.uFlA.value > 0.001 && todas[2], T.uGol.value > 0.002 && t < 20 && golpes, T.uAn.value > 0.002 && todas[4], T.uAn.value > 0.002 && anillo, T.uFlA.value > 0.002 && brasas, H.uHiA.value > 0.003 && azul]);
     return { expo: 1.12, bloom: 0.42, radio: 0.62, umbral: 0.22, vineta: 0.42, sombra: 0.3 };
   },

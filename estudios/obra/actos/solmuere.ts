@@ -48,7 +48,7 @@ export function ultimaVista() {
 let todas: Pieza[] = [], sol: ReturnType<typeof telon>, seca: ReturnType<typeof telon>, ms: ReturnType<typeof medio>, giga: ReturnType<typeof telon>, mg: ReturnType<typeof medio>, neb: ReturnType<typeof telon>, mn: ReturnType<typeof medio>, tierra: ReturnType<typeof crearTierra>, cie: ReturnType<typeof crearCielo>, est: Pieza, polvo: Pieza, brasa: Pieza, azul: Pieza;
 const p = new THREE.Vector3(), q = new THREE.Vector3(), h = new THREE.Vector3(), w = new THREE.Vector3(), up = new THREE.Vector3();
 //               t   how far (log) round  up    look: along the tail   lens
-const OJO = pista([[0, lg(7.69), 0, 0, 0, 50], [3.4, lg(74), 0.05, 0.02, 0, 48], [8, lg(100), 0.36, 0.05, 0, 46], [11.5, lg(46), 1.10, 0.16, 0, 48], [15, lg(3.6), 2.02, 0.20, 0.3, 52], [20, lg(3.9), 1.92, 0.26, 1.2, 56], [24, lg(6.6), 1.76, 0.30, 2.6, 58], [28, lg(26), 1.60, 0.34, 6, 56]]);
+const OJO = pista([[0, lg(2.9), 0, 0, 0, 50], [3.4, lg(74), 0.05, 0.02, 0, 48], [8, lg(100), 0.36, 0.05, 0, 46], [11.5, lg(46), 1.10, 0.16, 0, 48], [15, lg(3.6), 2.02, 0.20, 0.3, 52], [20, lg(3.9), 1.92, 0.26, 1.2, 56], [24, lg(6.6), 1.76, 0.30, 2.6, 58], [28, lg(26), 1.60, 0.34, 6, 56]]);
 /** The Sun's size, in millionths... of nothing: 100 is where the Earth goes round. */
 const GRANDE = pista([[28, 0.5], [31, 2.2], [33.5, 14], [36, 39], [39.5, 72], [43.5, 97], [46, 99], [48.5, 104]]);
 const NEBU = pista([[46, 104], [49, 150], [53, 300], [58, 560], [62, 820]]);

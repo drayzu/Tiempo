@@ -24,7 +24,7 @@ const CAM = pista([[0, 4.6, -1.2, 13.5, 0.6, 1.2, 0, 42], [6, 2.6, 1.4, 10.5, 0.
 const VIA = pista([[14.6, 2.05, 0.95, 0.4, 42, 0], [20, 2.60, 0.52, 0.75, 44, 0], [27, 2.35, 0.34, 1.15, 44, 0], [31.5, 0.02, 0.24, 1.55, 44, 0.16], [35, -0.05, 0.22, 1.75, 44, 0.20], [39, 2.1, 0.44, 2.25, 46, 0], [44, 1.72, 0.05, 2.75, 46, -1.7]]);
 
 export const nube: Acto = {
-  id: 'nube', dura: 44,
+  id: 'nube', dura: 44, polvo: [0.085, 0.048, 0.024, 2.2, 2.6],
   voces: [[2, 14.6, 'Nace el Sol', 'Una nube de gas y polvo se derrumba en un disco. En el centro se enciende tu estrella.'], [16.4, 27.2, 'Restos de estrellas muertas', 'Una estrella que estalla cerca siembra la nube. Todo lo pesado de tu cuerpo se hizo en estrellas así. Tu protón no: viene del principio.'], [29.5, 42.8, 'Se enciende el Sol', 'El Sol empieza a brillar. En el polvo que gira alrededor nacen los planetas.']],
   eras: [[0, 'Nace el Sol', 'IV', 'O']],
   hora: () => [1, 9.663],

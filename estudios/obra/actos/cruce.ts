@@ -4,6 +4,7 @@ import { centro, crearCuerda, DIR, LB, R } from '../../cruce/cuerda';
 import { crearFinales } from '../../cruce/finales';
 import { crearAzul, hiloAzul, hilos, mix, pista, puntos, ss, telon, u1, u3, U, VOL, VOLU, type Uni } from '../luz';
 import { CRUCE, ELIGE, PUNTAS, type Acto, type Ctx, type Pieza } from '../acto';
+import { rotulo } from '../hitos';
 import { CIELO, ultimaVista } from './solmuere';
 
 /**
@@ -69,6 +70,7 @@ export const cruce: Acto = {
   id: 'cruce', dura: ENTRADA,
   voces: [[1, 7, 'Andrómeda se acerca', 'Andrómeda viene hacia nosotros. Quizá choquemos.'], [7.4, 15, 'Andrómeda se acerca', 'Andrómeda crece en el cielo hasta llenarlo.'], [17, 29, 'El choque', 'Las estrellas casi nunca chocan: están demasiado lejos. Las galaxias, sí.'], [36.5, 48, 'Una sola galaxia', 'Si chocan, las dos se vuelven una.'], [62.5, 87, '¿Cómo termina?', 'Desde aquí, nadie está seguro.']],
   eras: [[0, 'Andrómeda se acerca', 'V', 'T'], [16, 'El choque', 'V', 'T'], [35, 'Una sola galaxia', 'V', 'T'], [62, '¿Cómo termina?', 'VI', 'E']],
+  placa(g, u, t, _c, ti) { const k = ss(8, 9.5, t) * (1 - ss(14, 15.5, t)); if (k > 0.01) rotulo(g, u, g.canvas.width / 2, g.canvas.height * 0.1, 'probabilidad de fusión ≈ 50 % en 10 000 millones de años (Sawala et al., 2025)', 9.5, ti, 0.8 * k, false); },
   hora: (t) => [3, pista([[0, 9.892], [16, 9.95], [35, 9.99], [50, 10.03], [98, 10.2]])(t)[0]],
   escena: (t) => (t < 16 ? 'Andrómeda se acerca' : t < 35 ? 'El choque' : t < 56 ? 'Una sola galaxia' : 'La expansión acelera'),
   async crear(c) {

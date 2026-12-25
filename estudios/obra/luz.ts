@@ -173,3 +173,16 @@ export const SOLV = /* glsl */ `
     return vec4(col, al);
   }
 `;
+
+/** How your proton was seen at the end of an act: the camera and its attitude, the proton, its heading. */
+export interface Vista { c: number[]; q: number[]; h: number[]; d: number[] }
+/** The same sight of it in the next act, where it is at `h` and goes towards `d`: where to stand, where to look, which way is up. */
+export function igual(v: Vista, h: THREE.Vector3, d: THREE.Vector3, p: THREE.Vector3, mira: THREE.Vector3, up: THREE.Vector3) {
+  const V = (a: number[]) => new THREE.Vector3(a[0], a[1], a[2]);
+  const e = d.clone().normalize(), R = new THREE.Quaternion().setFromUnitVectors(V(v.d).normalize(), e), q = new THREE.Quaternion(v.q[0], v.q[1], v.q[2], v.q[3]);
+  // (Round its thread, the sky stays as much above as it can.)
+  const u = new THREE.Vector3(0, 1, 0).applyQuaternion(q).applyQuaternion(R), w = e.clone().cross(u);
+  R.premultiply(new THREE.Quaternion().setFromAxisAngle(e, Math.atan2(w.y, u.y - e.y * u.dot(e))));
+  p.copy(V(v.c)).sub(V(v.h)).applyQuaternion(R); const L = p.length();
+  p.add(h); mira.set(0, 0, -L).applyQuaternion(q).applyQuaternion(R).add(p); up.set(0, 1, 0).applyQuaternion(q).applyQuaternion(R);
+}

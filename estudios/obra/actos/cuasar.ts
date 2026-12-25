@@ -68,14 +68,14 @@ export const cuasar: Acto = {
     trenza = hilos(Math.floor(380 * Math.max(c.q, 0.6)), 60, `${RUTA} void hilo(int id, float k, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 5301), g = h4(id + 95301); float v = fract(h.x + uTq * 0.085 * (0.8 + 0.4 * g.y)), u = mix(0.6, 10.6, v) - k * (0.35 + 0.8 * h.z), y = exp(u); float si = (id % 5) == 0 && uJv < 0.5 ? -1.0 : 1.0, W = ancho(y) * (0.50 + 0.62 * g.x) * (1.0 + 0.16 * sin(u * 5.0 + g.z * 6.3)), an = h.y * 6.2832 + 0.42 * fila(y) * (0.8 + 0.5 * h.w) - uTq * 0.25 + 0.5 * sin(fila(y) * 0.6 + g.w * 6.3); p = vec3(cos(an) * W, y * si, sin(an) * W); c = mix(vec3(0.22, 0.36, 1.0), vec3(0.72, 0.62, 1.0), g.z); c = mix(c, vec3(0.90, 0.95, 1.0), pow(g.w, 6.0)); s = y * 0.0016 + 0.004; a = uJet * (0.12 + 0.75 * pow(g.y, 3.0)) * sin(3.1416 * k) * ss(0.0, 0.06, v) * ss(1.0, 0.88, v); }`, uQ);
     chispa = puntos(Math.floor(26000 * c.q), `${RUTA} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 6301), g = h4(id + 96301); float v = fract(h.x + uTq * 0.085 * (0.8 + 0.4 * g.y)), u = mix(0.6, 10.6, v), y = exp(u), W = ancho(y) * sqrt(h.z) * 1.25, an = h.y * 6.2832 + 2.1 * u - uTq * 0.25; p = vec3(cos(an) * W, y, sin(an) * W); c = mix(vec3(0.34, 0.48, 1.0), vec3(0.86, 0.90, 1.0), g.x); s = y * 0.0012 * (0.6 + 2.0 * pow(g.w, 6.0)); a = uJet * (0.12 + 0.5 * g.z) * ss(0.0, 0.05, v) * ss(1.0, 0.9, v); }`, uQ, 6);
     // Ahead, a quiet one: yours.
-    meta = puntos(Math.floor(15000 * c.q), `${RUTA} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 7301), g = h4(id + 97301); bool sa = id % 6 == 0; vec4 k = h4((id / 6) % 7 + 77); float r = pow(h.x, 0.8), an = h.y * 6.2832; an = floor(h.y * 2.0) * 3.1416 + 2.4 * log(r + 0.12) + (g.x - 0.5) * 3.0 * (0.4 + r); vec3 x = vec3(cos(an) * r, (g.y - 0.5) * 0.10 * (1.5 - r), sin(an) * r); if (sa) { float R = 1.5 + 2.6 * k.x, b = k.y * 6.2832; x = vec3(cos(b) * R, (k.z - 0.5) * 2.4, sin(b) * R) + (g.xyz + h.zwx - 1.0) * 0.20; } x = giro(x, normalize(vec3(1.0, 0.1, 0.35)), 0.95); p = vec3(5.6e4, 1.0e5, 3.5e4) + x * 7000.0; c = mix(vec3(1.0, 0.82, 0.60), vec3(0.58, 0.74, 1.0), ss(0.1, 0.5, r)); s = 60.0 + 160.0 * pow(g.z, 8.0); a = uGal * 0.0 + ss(43.0, 53.0, uTq) * (0.35 + 0.8 * g.w) * mix(1.6, 0.7, r); }`, uQ, 6);
+    meta = puntos(Math.floor(15000 * c.q), `${RUTA} void forma(int id, out vec3 p, out vec3 c, out float s, out float a) { vec4 h = h4(id + 7301), g = h4(id + 97301); bool sa = id % 6 == 0; vec4 k = h4((id / 6) % 7 + 77); float r = pow(h.x, 0.8), an = h.y * 6.2832; an = floor(h.y * 2.0) * 3.1416 + 2.4 * log(r + 0.12) + (g.x - 0.5) * 3.0 * (0.4 + r); vec3 x = vec3(cos(an) * r, (g.y - 0.5) * 0.10 * (1.5 - r), sin(an) * r); if (sa) { float R = 1.5 + 2.6 * k.x, b = k.y * 6.2832; x = vec3(cos(b) * R, (k.z - 0.5) * 2.4, sin(b) * R) + (g.xyz + h.zwx - 1.0) * 0.20; } x = giro(x, normalize(vec3(1.0, 0.1, 0.35)), 0.30); p = vec3(5.6e4, 1.0e5, 3.5e4) + x * 7000.0; c = mix(vec3(1.0, 0.82, 0.60), vec3(0.58, 0.74, 1.0), ss(0.1, 0.5, r)); s = 60.0 + 160.0 * pow(g.z, 8.0); a = uGal * 0.0 + ss(43.0, 53.0, uTq) * (0.35 + 0.8 * g.w) * mix(1.7, 0.30, sqrt(r)) * (sa ? 1.0 - ss(53.0, 55.7, uTq) : 1.0); }`, uQ, 6);
     azul = crearAzul(RUTA, H, uQ, 420, 6, 1.4);
     return (todas = [{ mesh: mh.mesh, antes: mh.antes, soltar: mh.soltar, mirar: (k) => hoyo.mirar(k) }, gal, remo, punto, meta, { mesh: mt.mesh, antes: mt.antes, soltar: mt.soltar, mirar: (k) => tubo.mirar(k) }, chispa, trenza, cae, azul]);
   },
   cuadro(t, amb, c) {
     Q.uTq.value = t; ruta(t, h); Q.uCab.value.copy(h);
     Q.uGal.value = ss(0, 5, t) * (1 - ss(12, 16, t)); Q.uLejos.value = ss(1, 6, t) * (1 - ss(22, 28, t)); Q.uMeta.value = 1 - ss(8, 15.5, t); Q.uDi.value = ss(3, 11, t) * (1 - ss(43.5, 47, t)); Q.uEsq.value = ss(14, 22, t); Q.uCai.value = ss(20, 26, t) * (1 - ss(39, 42, t));
-    Q.uJet.value = 0.12 * ss(8, 20, t) + 0.55 * ss(37, 43, t); Q.uJv.value = ss(39, 43.5, t) * (1 - 0.5 * ss(52, 56, t));
+    Q.uJet.value = 0.12 * ss(8, 20, t) + 0.55 * ss(37, 43, t); Q.uJet.value *= 1 - ss(52.5, 55.6, t); Q.uJv.value = ss(39, 43.5, t) * (1 - ss(51.5, 55.2, t));
     const k = VIA(t), D = Math.exp(k[0]); p.set(Math.cos(k[2]) * Math.cos(k[1]) * D, Math.sin(k[1]) * D, Math.sin(k[2]) * Math.cos(k[1]) * D); q.set(0, 0, 0); arr.set(0, 1, 0); let fov = k[3];
     const s = ss(37.5, 45, t);
     if (s > 0) {
@@ -90,8 +90,8 @@ export const cuasar: Acto = {
     }
     c.camara(p, q, fov, 0.04 * Math.sin(t * 0.2), arr);
     const d = p.distanceTo(h);
-    H.uHiT.value = t; H.uHiL.value = mix(7, 4.5, ss(36, 44, t)); H.uHiR.value = d * 0.10; H.uHiV.value = 5; H.uHiG.value = d * mix(0.16, 0.07, ss(42, 50, t)); H.uHiF.value = 0; H.uHiQ.value = 0.14; H.uHiA.value = 0.6 * ss(9, 15, t);
-    c.azul(h, 0.9 * ss(9, 15, t), 0.7);
+    H.uHiT.value = t; H.uHiL.value = mix(7, 4.5, ss(36, 44, t)); H.uHiR.value = d * 0.10; H.uHiV.value = 5; H.uHiG.value = d * mix(0.16, 0.07, ss(42, 50, t)); H.uHiF.value = 0; H.uHiQ.value = 0.14; const fu = 1 - ss(53, 55.6, t); H.uHiA.value = 0.6 * ss(9, 15, t) * fu;
+    c.azul(h, 0.9 * ss(9, 15, t) * fu, 0.7);
     ver(todas, [Q.uDi.value > 0.002 && todas[0], Q.uGal.value > 0.003 && gal, Q.uLejos.value > 0.003 && remo, Q.uMeta.value > 0.002 && punto, t > 43 && meta, Q.uJv.value > 0.002 && todas[5], Q.uJet.value > 0.003 && chispa, Q.uJet.value > 0.003 && trenza, Q.uCai.value > 0.003 && cae, H.uHiA.value > 0.003 && azul]);
     return { expo: 1.12, bloom: 0.42, radio: 0.7, umbral: 0.16, vineta: 0.42, sombra: 0.35 * ss(12, 18, t) };
   },
