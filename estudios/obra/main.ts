@@ -293,7 +293,8 @@ async function empezar() {
   est.t = meta = clamp(t0, 0, total);
   trazarCono();
   await preparar(viaje[donde(est.t)].acto);
-  await document.fonts.ready;
+  // (Asked for by name: a canvas does not wait for a letter it has never used.)
+  await Promise.all(['40px "Instrument Serif"', 'italic 40px "Instrument Serif"', '500 16px "Geist Variable"', '500 11px "Geist Mono Variable"'].map((f) => document.fonts.load(f, 'aé¿·⁻¹²')));
   $('#carga').remove();
   Object.assign(window, { prueba: { e, est, pinta, hoja, medir, calidad, ir, total: () => total, viaje: () => viaje.map((x) => [x.acto.id, x.desde, x.acto.dura]), nivel: () => nivel, hechos, errores, sonido, foto } });
   if (fijo) { document.body.classList.add('is-cap'); pinta(est.t, 20 + est.t); return; }
