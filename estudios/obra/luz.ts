@@ -126,20 +126,20 @@ export function medio(e: Escenario, div: number, dentro: THREE.Object3D[]) {
 export type Medio = ReturnType<typeof medio>;
 
 /** Your proton's thread: three that never come loose. */
-export const hiloAzul = () => ({ uHiA: u1(), uHiT: u1(), uHiL: u1(10), uHiR: u1(1), uHiV: u1(6), uHiG: u1(1), uHiC: u1(1), uHiQ: u1(0.12), uHiF: u1(0.004) });
+export const hiloAzul = () => ({ uHiA: u1(), uHiT: u1(), uHiL: u1(10), uHiR: u1(1), uHiV: u1(6), uHiG: u1(1), uHiC: u1(1), uHiQ: u1(0.12), uHiF: u1(0.004), uHiP: u1(1e9), uHiD: u1(2.6), uHiU: u1(), uHiX: u3(2, 2, 2) });
 export type HiloAzul = ReturnType<typeof hiloAzul>;
 /**
  * Drawn along the way it has come: the body gives `vec3 ruta(float q)`, where it was at time q, and
  * `float suelto(float q)`, how far apart the three were. uHiT: now; uHiL: how much of it is seen; uHiR,
- * uHiV: the braid's width and its turns; uHiG: thickness; uHiC: 1 blue, 0 its three colours.
+ * uHiV: the braid's width and its turns; uHiP: from that time on it is only a hypothesis (dashes, uHiD a second); uHiU: how far they have come apart; uHiX: how much is left of each; uHiG: thickness; uHiC: 1 blue, 0 its three colours.
  */
 export function crearAzul(cuerpo: string, u: HiloAzul, otros: Uni, tramos: number, ancho = 14, potencia = 1.7, tinta = false) {
-  const h = hilos(9, tramos, `uniform float uHiA, uHiT, uHiL, uHiR, uHiV, uHiG, uHiC, uHiQ, uHiF; ${cuerpo}
+  const h = hilos(9, tramos, `uniform float uHiA, uHiT, uHiL, uHiR, uHiV, uHiG, uHiC, uHiQ, uHiF, uHiP, uHiD, uHiU; uniform vec3 uHiX; ${cuerpo}
     void hilo(int id, float k, out vec3 p, out vec3 c, out float s, out float a) {
       int t = id % 3, m = id / 3; float q = uHiT - uHiL * pow(k, ${potencia.toFixed(2)}); vec3 o = ruta(q), v = ruta(q + 0.01) - ruta(q - 0.01); v = length(v) > 1e-7 ? normalize(v) : vec3(1.0, 0.0, 0.0); vec3 e1 = normalize(cross(v, vec3(0.13, 0.96, 0.24))), e2 = cross(v, e1);
-      float qv = q * uHiV, f = float(t) * 2.0944 + qv + 0.55 * sin(qv * 0.23 + 1.0) + 0.30 * sin(qv * 0.41 + float(t)), r = uHiR * suelto(q) * (1.0 + 0.16 * sin(qv * 0.37 + float(t) * 1.7) + 0.08 * sin(qv * 0.83)); p = o + (e1 * cos(f) + e2 * sin(f)) * r; float d = distance(uCam, p);
+      float qv = q * uHiV, f = float(t) * 2.0944 + qv + 0.55 * sin(qv * 0.23 + 1.0) + 0.30 * sin(qv * 0.41 + float(t)), r = uHiR * suelto(q) * (1.0 + uHiU * (4.0 + 2.2 * sin(q * 0.9 + float(t) * 2.4))) * (1.0 + 0.16 * sin(qv * 0.37 + float(t) * 1.7) + 0.08 * sin(qv * 0.83)); f = mix(f, float(t) * 2.0944 + 0.5 + 0.35 * q, uHiU); p = o + (e1 * cos(f) + e2 * sin(f)) * r; float d = distance(uCam, p);
       vec3 rgb = t == 0 ? vec3(1.0, 0.16, 0.10) : t == 1 ? vec3(0.14, 0.95, 0.32) : vec3(0.20, 0.38, 1.0), az = m == 0 ? vec3(0.42, 0.68, 1.0) : vec3(0.13, 0.38, 1.0); c = mix(rgb, az, uHiC); ${tinta ? 'c = 1.02 - c; ' : ''}
-      float on = pow(0.5 + 0.5 * sin(q * uHiV * 0.31 - uT * 1.7), 5.0); s = uHiG * (m == 0 ? 0.0055 : m == 1 ? 0.018 : 0.070 + d * uHiF); a = uHiA * (m == 0 ? 0.75 : m == 1 ? 0.26 : 0.030) * (0.65 + 0.9 * on) * ss(1.0, 1.0 - uHiQ * 6.0, k) * ss(0.0, 0.002, k); }`, { ...(u as unknown as Uni), ...otros }, ancho);
+      float on = pow(0.5 + 0.5 * sin(q * uHiV * 0.31 - uT * 1.7), 5.0); s = uHiG * (m == 0 ? 0.0055 : m == 1 ? 0.018 : 0.070 + d * uHiF); a = uHiA * (m == 0 ? 0.75 : m == 1 ? 0.26 : 0.030) * (0.65 + 0.9 * on) * ss(1.0, 1.0 - uHiQ * 6.0, k) * ss(0.0, 0.002, k); if (q > uHiP) { float g = fract(q * uHiD); a *= mix(1.0, 1.35 * ss(0.05, 0.18, g) * ss(0.70, 0.56, g), ss(uHiP, uHiP + 0.6, q)); } float qu = uHiX[t]; a *= ss(qu, qu - 0.22, k); }`, { ...(u as unknown as Uni), ...otros }, ancho);
   // (Over white, light is not seen: this one takes it away.)
   if (tinta) (h.mesh.material as THREE.ShaderMaterial).blendEquation = THREE.ReverseSubtractEquation;
   return h;

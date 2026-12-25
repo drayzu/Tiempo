@@ -77,9 +77,9 @@ export function crearVida(nHilos: number, nPuntos: number, fino: number) {
     float su = 1.0 - ss(0.030, 0.085, q), fi = b == 0 ? ss(0.90, 0.985, q) : b == 1 ? ss(0.945, 0.985, q) : b == 2 ? ss(0.93, 0.99, q) : 0.0, r = 0.075 + 2.0 * su + 1.5 * fi * (b == 1 ? 1.6 : 1.0), f = float(t) * 2.0944 + q * 190.0;
     p = ejeL(q, b) + vec3(0.0, cos(f), sin(f)) * r + vuelta(q, 6.2, 1.0, 3.2); p = pie(p); c = mix(vec3(0.30, 0.56, 1.0), rgb, max(su, fi)); s = 0.055 * uFino;
     a = ve(q) * uVA * 1.05 * ss(0.010, 0.035, q) * (0.85 + 0.35 * sin(q * 130.0 - uT * 1.6)); a *= x > 0.0 ? mix(0.25, mix(0.34, 1.5, uVisto[b]), ss(0.0, 0.10, x)) : 0.25; a *= b == 3 ? step(q, 0.972) : ss(0.997, 0.975, q); }`, u);
-  // The light, when it could finally leave.
+  // The light, when it could finally leave (each on its own, not drawn as rays).
   const rayos = hilos(Math.floor(nHilos * 0.09), 3, `${COMUN} void hilo(int id, float k, out vec3 p, out vec3 c, out float s, out float a) {
-    vec4 h = h4(id + 170); float cz = 2.0 * h.x - 1.0, f = h.y * 6.2832; vec3 n = vec3(sqrt(1.0 - cz * cz) * vec2(cos(f), sin(f)), cz); float L = 5.0 + 17.0 * h.z * h.z; p = pie(ejeL(0.200, 0) + n * (2.0 + L * k)); c = mix(vec3(1.0, 0.56, 0.20), vec3(0.8, 0.10, 0.03), k); s = 0.02; a = ve(0.2) * uResto * 0.26 * pow(1.0 - k, 1.5); }`, u);
+    vec4 h = h4(id + 170); float cz = 2.0 * h.x - 1.0, f = h.y * 6.2832; vec3 n = vec3(sqrt(1.0 - cz * cz) * vec2(cos(f), sin(f)), cz); float L = 6.0 + 18.0 * h.z * h.z, e = fract(h.w + uT * 0.022 * (0.6 + h.y)), d = pow(e, 0.8); p = pie(ejeL(0.200, 0) + n * (1.6 + L * (d + 0.07 * (k - 0.5)))); c = mix(vec3(1.0, 0.56, 0.20), vec3(0.8, 0.10, 0.03), d); s = 0.03; a = ve(0.2) * uResto * 0.75 * sin(3.1416 * k) * pow(1.0 - e, 1.6) * ss(0.0, 0.08, e); }`, u);
   const luces = puntos(nPuntos, `${COMUN} vec3 bola(vec4 h) { float cz = 2.0 * h.x - 1.0, f = h.y * 6.2832; return vec3(sqrt(1.0 - cz * cz) * vec2(cos(f), sin(f)), cz); }
     void forma(int id, out vec3 p, out vec3 c, out float s, out float a) {
     vec4 h = h4(id + 23), g = h4(id + 6023); vec3 n = bola(h); int m = id % 20; float q = 0.0; s = 0.06; a = 0.5; vec3 o = vec3(0.0); int b = 0;
