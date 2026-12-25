@@ -10,6 +10,7 @@ import { bbColor, bbVisible } from '../../src/lib/cuerpo-negro';
 import { cono, ficha, hud, llegaste, type Cono, type Lectura } from '../../src/engine/placa';
 import { crearSonido } from '../../src/engine/sonido';
 import { crearMarco } from '../../src/marco/marco';
+import { crearNumero } from '../../src/numero';
 import { lang, tx } from '../../src/i18n';
 import { crearEscenario } from '../cruce/escenario';
 import { crearFluidez } from '../cruce/fluidez';
@@ -343,7 +344,7 @@ async function empezar() {
   addEventListener('touchmove', (ev) => { const x = ev.touches[0].clientX; if (enCruce() && Math.abs(x - x0) > 46) { const s = Math.sign(x - x0); elegir(clamp(eligio < 0 ? (s > 0 ? 2 : 1) : eligio + s, 0, 3)); x0 = x; } }, { passive: true });
 
   let antes = performance.now(), ritmo = 0;
-  const nacio = antes;
+  const nacio = antes, numero = crearNumero();
   const paso = (ahora: number) => {
     const crudo = ahora - antes, dt = clamp(crudo / 1000, 0, 0.05);
     antes = ahora;
@@ -370,7 +371,7 @@ async function empezar() {
     }
     const i = donde(est.t);
     cuidar(i);
-    fluidez.antes(); pinta(est.t, (ahora - nacio) / 1000 + 20, ahora); fluidez.despues();
+    fluidez.antes(); pinta(est.t, (ahora - nacio) / 1000 + 20, ahora); fluidez.despues(); numero(est.t, est.b >= 0 ? NOMBRES[est.b] : '');
     if (sonido.on) {
       const { acto, desde } = viaje[i], T = est.t - desde, l = lecturaDe(acto.hora(T));
       const v = clamp((est.t - de) / Math.max(dt, 1e-3), -40, 40);
